@@ -17,7 +17,7 @@ for anyone who buys groceries and wants to waste less food, and it works on a ph
 
 ## Try it
 
-<!-- Live link goes here -->
+Open **<https://welcome-to-homely.vercel.app>** on your phone or laptop.
 
 Create an account (accounts and data stay in your browser), answer the short welcome questions, and
 start with the sample fridge or scan a receipt. Then you can:

@@ -112,6 +112,11 @@ Figtree fonts), expiry logic, and recipe matching.
   seconds left", learned from this device's past scans, and fridge photos are
   sent smaller so scans are quicker. Committed at Dev's request before Dev
   tried the check.
+- 2026-12-19: Published. The code is public on GitHub
+  (https://github.com/devsharma-07/Homely-Final-App), and Dev deployed it on
+  Vercel from that repo: https://welcome-to-homely.vercel.app. The sign-up
+  screen loads, all seven server functions answer, and the Gemini and
+  Unsplash keys work there. A photo scan hasn't been tried on the live link.
 
 ## Next
 
@@ -211,13 +216,8 @@ Figtree fonts), expiry logic, and recipe matching.
     Generating took about 50 seconds while Google's models were busy.
     - Finish line: search "pasta", see Homely's pasta recipes, tap Find new
       recipes, get 4 new ones using the fridge, open one and cook it.
-11. **Deploy to Vercel (in progress, 2026-10-31):** Dev is creating a Vercel
-    account (Continue with GitHub, Hobby), importing this repo (Vite preset),
-    and adding GEMINI_API_KEY as an environment variable. A clean production
-    build was checked. If Vercel can't get access to
-    the repo, deploy from the laptop with the Vercel CLI instead. Then check
-    the live https link and photo scanning. Do this before the phone polish,
-    because installing to the home screen needs https.
+11. **Deploy to Vercel:** done 2026-12-19, see Done. Still to check on the
+    live link: a real photo scan from a phone.
 12. **Search groups egg dishes apart from dishes with eggs** (built
     2026-11-01; Dev tried it: "looks good"): each recipe records its 1–3 main
     ingredients (the AI generator returns them too). An ingredient search shows
