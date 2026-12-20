@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Homely weekly meal plan mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+  :root {
+    --bg: #f7f4ec; --paper: #fffdf8; --line: #e4ded0; --line-soft: #ece7db;
+    --ink: #2c2f22; --ink-soft: #5c6350; --ink-faint: #767c66;
+    --sage-700: #4c5c41; --sage-500: #74875e; --sage-100: #dee6d0; --sage-050: #edf1e3;
+    --amber: #96651f; --amber-bg: #f6e9d2; --rust: #a8523a; --rust-bg: #f3dfd6; --ok-bg: #e4edda;
+    --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+    --shadow-popup: 0 2px 6px rgba(47,59,40,.08), 0 14px 36px -12px rgba(47,59,40,.3);
+    --serif: "Fraunces", Georgia, serif; --sans: "DM Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+  .page { max-width: 1120px; margin: 0 auto; padding: 32px 28px 80px; }
+  .banner { background: var(--amber-bg); color: var(--amber); border-radius: var(--r-md); padding: 10px 14px; font-size: 14px; margin-bottom: 28px; }
+  h1 { font: 400 34px/1.15 var(--serif); margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font: 500 13px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); margin: 48px 0 12px; }
+  h2 .q { text-transform: none; letter-spacing: 0; color: var(--sage-700); font-weight: 600; }
+  .lead { color: var(--ink-soft); margin: 0 0 20px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; border-radius: var(--r-sm); padding: 8px 14px; font: 500 14px var(--sans); cursor: pointer; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+  .btn-primary { background: var(--sage-700); border-color: var(--sage-700); color: #fff; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--ink-soft); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 14px; color: var(--ink-soft); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .seg button { border: 0; background: var(--paper); padding: 6px 12px; font: 500 13px var(--sans); color: var(--ink-soft); cursor: pointer; }
+  .seg button.on { background: var(--sage-100); color: var(--sage-700); }
+
+  /* This week strip */
+  .week-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .week-head h3 { font: 400 22px var(--serif); margin: 0; }
+  .week-head .sub { color: var(--ink-faint); font-size: 13.5px; }
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .day { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 170px; background: var(--paper); }
+  .day.today { border-color: var(--sage-500); box-shadow: inset 0 0 0 1px var(--sage-500); }
+  .day-name { font-size: 12.5px; color: var(--ink-faint); display: flex; justify-content: space-between; }
+  .day-name b { color: var(--ink); font-weight: 600; }
+  .today-pill { background: var(--sage-100); color: var(--sage-700); border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 600; }
+  .slot-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); }
+  .meal { border-radius: var(--r-sm); background: var(--sage-050); padding: 8px; display: flex; flex-direction: column; gap: 5px; cursor: grab; }
+  .meal .emoji { font-size: 20px; line-height: 1; }
+  .meal .title { font-weight: 500; font-size: 13.5px; line-height: 1.25; }
+  .meal .why { font-size: 11.5px; color: var(--sage-700); }
+  .status { align-self: flex-start; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; }
+  .status.ready { background: var(--ok-bg); color: var(--sage-700); }
+  .status.missing { background: var(--amber-bg); color: var(--amber); }
+  .status.expired { background: var(--rust-bg); color: var(--rust); }
+  .empty-slot { border: 1.5px dashed var(--line); border-radius: var(--r-sm); padding: 10px 6px; text-align: center; color: var(--ink-faint); font-size: 13px; cursor: pointer; background: transparent; font-family: var(--sans); }
+  .empty-slot:hover { border-color: var(--sage-500); color: var(--sage-700); background: var(--sage-050); }
+  .lunch-row { display: none; }
+  .show-lunch .lunch-row { display: flex; }
+  .week-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 14px; color: var(--ink-soft); flex-wrap: wrap; gap: 8px; }
+  .week-foot b { color: var(--ink); }
+
+  /* Picker */
+  .picker-wrap { display: grid; grid-template-columns: 1fr 420px; gap: 24px; align-items: start; }
+  .picker { background: var(--paper); border-radius: var(--r-lg); box-shadow: var(--shadow-popup); border: 1px solid var(--line); overflow: hidden; }
+  .picker-head { padding: 16px 18px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .picker-head h4 { margin: 0; font: 400 20px var(--serif); }
+  .search { margin: 0 18px 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; color: var(--ink-faint); }
+  .chips { display: flex; gap: 6px; padding: 0 18px 12px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .chip.on { background: var(--sage-100); border-color: var(--sage-100); color: var(--sage-700); font-weight: 500; }
+  .pick { display: flex; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line-soft); align-items: center; cursor: pointer; }
+  .pick:hover { background: var(--sage-050); }
+  .pick .emoji { font-size: 26px; }
+  .pick .body { flex: 1; min-width: 0; }
+  .pick .title { font-weight: 500; }
+  .pick .meta { font-size: 12.5px; color: var(--ink-faint); }
+  .pick .meta .use { color: var(--sage-700); font-weight: 500; }
+  .match { font-weight: 600; font-size: 13px; color: var(--sage-700); }
+  .notes { font-size: 14px; color: var(--ink-soft); }
+  .notes li { margin-bottom: 8px; }
+
+  /* Phone */
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; }
+  .phone { width: 360px; border: 10px solid #2c2f22; border-radius: 36px; background: var(--bg); overflow: hidden; }
+  .phone-inner { padding: 18px 14px 22px; height: 640px; overflow: auto; }
+  .phone h5 { font: 400 24px var(--serif); margin: 4px 0 2px; }
+  .phone .sub { font-size: 13px; color: var(--ink-faint); margin-bottom: 14px; }
+  .scroller { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0 -14px; padding-left: 14px; scroll-snap-type: x mandatory; }
+  .scroller .day { min-width: 128px; min-height: 150px; scroll-snap-align: start; }
+  .tonight { margin-top: 14px; }
+  .tonight .meal { flex-direction: row; align-items: center; gap: 12px; padding: 12px; cursor: default; }
+  .tonight .meal .emoji { font-size: 30px; }
+  .list-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+  .list-row:last-child { border-bottom: 0; }
+  .box { width: 18px; height: 18px; border: 1.5px solid var(--line); border-radius: 5px; flex-shrink: 0; }
+  .for-tag { margin-left: auto; font-size: 11.5px; color: var(--ink-faint); background: var(--sage-050); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .group-title { font-weight: 600; font-size: 14px; margin: 14px 0 2px; display: flex; align-items: center; gap: 6px; }
+  .group-title .count { color: var(--ink-faint); font-weight: 400; }
+  .toast { background: var(--ink); color: #fff; border-radius: var(--r-sm); padding: 10px 12px; font-size: 13.5px; display: flex; justify-content: space-between; margin-top: 14px; }
+  .toast u { color: var(--sage-100); }
+
+  .feedback { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 22px; }
+  .feedback ol { margin: 6px 0 0; padding-left: 20px; }
+  .feedback li { margin-bottom: 8px; }
+  @media (max-width: 900px) { .week { grid-template-columns: repeat(2, 1fr); } .picker-wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="banner"><i class="ti ti-pencil"></i> Mockup only. Nothing here is built yet. Click around: the buttons and empty slots work so you can feel the flow.</div>
+  <h1>Weekly meal plan</h1>
+  <p class="lead">Lettered sections (A to E) match the questions at the bottom.</p>
+
+  <!-- A: dashboard strip -->
+  <h2>A · Dashboard: "This week" strip <span class="q">(sits right under the greeting)</span></h2>
+  <div class="controls">
+    Try it:
+    <div class="seg" id="stateSeg">
+      <button data-state="empty" class="on">Empty week</button>
+      <button data-state="planned">After "Plan my week"</button>
+    </div>
+    <div class="seg" id="lunchSeg">
+      <button data-lunch="off" class="on">Dinner only</button>
+      <button data-lunch="on">Dinner + lunch</button>
+    </div>
+  </div>
+  <div class="card" id="weekCard">
+    <div class="week-head">
+      <div>
+        <h3>This week</h3>
+        <div class="sub" id="weekSub">Nothing planned yet. Plan a few dinners and Homely adds what's missing to your grocery list.</div>
+      </div>
+      <div style="display:flex; gap:8px">
+        <button class="btn btn-ghost" id="clearBtn" style="display:none"><i class="ti ti-eraser"></i> Clear</button>
+        <button class="btn btn-primary" id="planBtn"><i class="ti ti-sparkles"></i> Plan my week</button>
+      </div>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="week-foot" id="weekFoot" style="display:none">
+      <span><b>5 of 7</b> dinners planned · uses <b>spinach, chicken, and feta</b> before they expire</span>
+      <a class="btn" href="#grocery"><i class="ti ti-shopping-cart"></i> 4 items to buy for your plan</a>
+    </div>
+  </div>
+
+  <!-- B: picker -->
+  <h2>B · Tapping an empty slot or a planned meal</h2>
+  <div class="picker-wrap">
+    <div class="picker">
+      <div class="picker-head">
+        <h4>Dinner for Tuesday</h4>
+        <i class="ti ti-x" style="color:var(--ink-faint); font-size:20px"></i>
+      </div>
+      <div class="search"><i class="ti ti-search"></i> Search your recipes</div>
+      <div class="chips">
+        <span class="chip on">Best for this day</span><span class="chip">Ready now</span><span class="chip">Favorites</span><span class="chip">Quick (under 30 min)</span>
+      </div>
+      <div class="pick"><span class="emoji">🥗</span><div class="body"><div class="title">Spinach and feta frittata</div><div class="meta"><span class="use">Uses spinach (2 days left)</span> · 25 min</div></div><span class="match">100%</span></div>
+      <div class="pick"><span class="emoji">🍗</span><div class="body"><div class="title">Lemon chicken and rice</div><div class="meta"><span class="use">Uses chicken (3 days left)</span> · 40 min</div></div><span class="match">86%</span></div>
+      <div class="pick"><span class="emoji">🌮</span><div class="body"><div class="title">Black bean tacos</div><div class="meta">Missing tortillas · 20 min</div></div><span class="match">80%</span></div>
+      <div class="pick"><span class="emoji">🍝</span><div class="body"><div class="title">Garlic butter pasta</div><div class="meta">Ready now · 15 min</div></div><span class="match">100%</span></div>
+      <div class="pick" style="color:var(--ink-faint)"><i class="ti ti-arrows-shuffle" style="font-size:20px"></i><div class="body">Leftovers / eating out <div class="meta">Keeps the night free, nothing goes on the list</div></div></div>
+    </div>
+    <div class="notes">
+      <p><b>How the list is ordered:</b> recipes that use the food expiring closest to that day come first, then by how much you already have (the same match % as My Recipes).</p>
+      <ul>
+        <li>On a <b>planned</b> meal, the same sheet opens with <i>Swap</i>, <i>Move to another day</i>, <i>Remove</i>, and <i>I made this</i> at the top.</li>
+        <li>On a computer you can also <b>drag</b> a meal from one day to another. On a phone, tap is the main way (dragging in a sideways list fights the scroll).</li>
+        <li>"Leftovers / eating out" lets you mark a night as not cooking, so "Plan my week" doesn't fill it.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- C + D: phone -->
+  <h2>C · Phone dashboard &nbsp;&nbsp; D · Grocery list with "For your plan"</h2>
+  <div class="phones">
+    <div class="phone"><div class="phone-inner">
+      <h5>Good evening, Dev</h5>
+      <div class="sub">3 items expire soon · 5 dinners planned</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <b style="font-family:var(--serif); font-weight:400; font-size:19px">This week</b>
+        <button class="btn btn-primary" style="padding:5px 10px; font-size:13px"><i class="ti ti-sparkles"></i> Plan</button>
+      </div>
+      <div class="scroller" id="phoneWeek"></div>
+      <div class="tonight">
+        <div class="slot-label" style="margin-bottom:6px">Tonight</div>
+        <div class="meal"><span class="emoji">🥗</span><div style="flex:1"><div class="title">Spinach and feta frittata</div><div class="why">Uses spinach before it expires</div></div><span class="status ready">Ready</span></div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button class="btn btn-primary" style="flex:1; justify-content:center"><i class="ti ti-chef-hat"></i> I made this</button>
+          <button class="btn" style="flex:1; justify-content:center"><i class="ti ti-book"></i> Recipe</button>
+        </div>
+      </div>
+      <div class="toast"><span>Planned 5 dinners for this week</span><u>Undo</u></div>
+    </div></div>
+
+    <div class="phone" id="grocery"><div class="phone-inner">
+      <h5>Grocery list</h5>
+      <div class="sub">7 items</div>
+      <div class="group-title"><i class="ti ti-calendar-event" style="color:var(--sage-700)"></i> For your plan <span class="count">4</span></div>
+      <div class="list-row"><span class="box"></span>Tortillas <span class="for-tag">Tue · Black bean tacos</span></div>
+      <div class="list-row"><span class="box"></span>Salmon, 2 fillets <span class="for-tag">Thu · Salmon rice bowl</span></div>
+      <div class="list-row"><span class="box"></span>Cilantro <span class="for-tag">Tue, Thu</span></div>
+      <div class="list-row"><span class="box"></span>Parmesan <span class="for-tag">Fri · Pasta</span></div>
+      <div class="group-title"><i class="ti ti-arrow-down-circle" style="color:var(--amber)"></i> Running low <span class="count">2</span></div>
+      <div class="list-row"><span class="box"></span>Black pepper</div>
+      <div class="list-row"><span class="box"></span>Milk</div>
+      <div class="group-title"><i class="ti ti-pencil" style="color:var(--ink-faint)"></i> Added by you <span class="count">1</span></div>
+      <div class="list-row"><span class="box"></span>Paper towels</div>
+      <p style="font-size:12.5px; color:var(--ink-faint); margin-top:14px">Removing a meal from the plan takes its items off this group too (unless you already checked them).</p>
+    </div></div>
+  </div>
+
+  <!-- E: feedback -->
+  <h2 style="margin-top:56px">E · What I'd like your take on</h2>
+  <div class="feedback">
+    <ol>
+      <li><b>Lunch:</b> dinner only, or a lunch row you can turn on in Preferences? (Toggle it in A.)</li>
+      <li><b>"Plan my week":</b> fill <i>every</i> empty night, or only up to a number you choose (say 4 to 5, leaving room for leftovers and eating out)?</li>
+      <li><b>Where it goes:</b> right under the greeting on the dashboard, or its own "Meal plan" tab in the sidebar (with just "Tonight" on the dashboard)?</li>
+      <li><b>Which week:</b> a rolling "next 7 days starting today" (what's shown), or a fixed Monday to Sunday week?</li>
+      <li><b>Grocery list:</b> is a separate "For your plan" group with day tags useful, or should those items just mix in with the rest?</li>
+      <li><b>Anything missing or too busy?</b> For example the "Uses spinach before it expires" line on each day.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+  const days = [
+    { d: "Sun", n: 6, today: true }, { d: "Mon", n: 7 }, { d: "Tue", n: 8 }, { d: "Wed", n: 9 },
+    { d: "Thu", n: 10 }, { d: "Fri", n: 11 }, { d: "Sat", n: 12 },
+  ];
+  const planned = [
+    { e: "🥗", t: "Spinach and feta frittata", why: "Uses spinach before it expires", s: "ready" },
+    { e: "🍗", t: "Lemon chicken and rice", why: "Uses chicken before it expires", s: "ready" },
+    { e: "🌮", t: "Black bean tacos", s: "missing", m: "Missing 2" },
+    null,
+    { e: "🐟", t: "Salmon rice bowl", s: "missing", m: "Missing 2" },
+    { e: "🍝", t: "Garlic butter pasta", s: "missing", m: "Missing 1" },
+    { kind: "off" },
+  ];
+  const lunches = [null, { e: "🥪", t: "Turkey sandwich", s: "ready" }, null, { e: "🥣", t: "Leftover chicken", s: "ready" }, null, null, null];
+  let state = "empty";
+
+  function mealHtml(m) {
+    if (!m) return `<button class="empty-slot" onclick="document.querySelector('.picker').scrollIntoView({behavior:'smooth', block:'center'})"><i class="ti ti-plus"></i> Add dinner</button>`;
+    if (m.kind === "off") return `<div class="meal" style="background:transparent; border:1px solid var(--line-soft)"><span class="title" style="color:var(--ink-faint)">🍽️ Leftovers / out</span></div>`;
+    const label = m.s === "ready" ? "Ready" : m.m;
+    return `<div class="meal" draggable="true"><span class="emoji">${m.e}</span><span class="title">${m.t}</span>${m.why ? `<span class="why">${m.why}</span>` : ""}<span class="status ${m.s}">${label}</span></div>`;
+  }
+  function lunchHtml(m) {
+    if (!m) return `<button class="empty-slot" style="padding:6px; font-size:12px"><i class="ti ti-plus"></i> Lunch</button>`;
+    return `<div class="meal" style="padding:6px"><span class="title" style="font-size:12.5px">${m.e} ${m.t}</span></div>`;
+  }
+  function dayHtml(day, i, isPlanned) {
+    return `<div class="day ${day.today ? "today" : ""}">
+      <div class="day-name"><span><b>${day.d}</b> ${day.n}</span>${day.today ? '<span class="today-pill">Today</span>' : ""}</div>
+      <div class="lunch-row" style="flex-direction:column; gap:4px"><span class="slot-label">Lunch</span>${lunchHtml(isPlanned ? lunches[i] : null)}</div>
+      <span class="slot-label">Dinner</span>
+      ${mealHtml(isPlanned ? planned[i] : null)}
+    </div>`;
+  }
+  function render() {
+    const isPlanned = state === "planned";
+    document.getElementById("week").innerHTML = days.map((day, i) => dayHtml(day, i, isPlanned)).join("");
+    document.getElementById("phoneWeek").innerHTML = days.map((day, i) => dayHtml(day, i, true)).join("");
+    document.getElementById("weekFoot").style.display = isPlanned ? "flex" : "none";
+    document.getElementById("clearBtn").style.display = isPlanned ? "inline-flex" : "none";
+    document.getElementById("planBtn").innerHTML = isPlanned ? '<i class="ti ti-refresh"></i> Re-plan empty nights' : '<i class="ti ti-sparkles"></i> Plan my week';
+    document.getElementById("weekSub").textContent = isPlanned
+      ? "Planned around what expires first. Tap a day to swap it."
+      : "Nothing planned yet. Plan a few dinners and Homely adds what's missing to your grocery list.";
+    document.querySelectorAll("#stateSeg button").forEach((b) => b.classList.toggle("on", b.dataset.state === state));
+  }
+  document.getElementById("stateSeg").addEventListener("click", (e) => { if (e.target.dataset.state) { state = e.target.dataset.state; render(); } });
+  document.getElementById("planBtn").addEventListener("click", () => { state = "planned"; render(); });
+  document.getElementById("clearBtn").addEventListener("click", () => { state = "empty"; render(); });
+  document.getElementById("lunchSeg").addEventListener("click", (e) => {
+    if (!e.target.dataset.lunch) return;
+    const on = e.target.dataset.lunch === "on";
+    document.getElementById("weekCard").classList.toggle("show-lunch", on);
+    document.querySelectorAll("#lunchSeg button").forEach((b) => b.classList.toggle("on", b === e.target));
+  });
+  render();
+</script>
+</body>
+</html>
