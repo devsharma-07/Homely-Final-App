@@ -1,9 +1,10 @@
 # Homely
 
-Homely keeps track of what's in your fridge so you don't have to type it in: take a photo of a grocery
-receipt or of your fridge, and it lists the food with estimated expiry dates. It then suggests recipes
-that use what you have, starting with food that's about to go off, and builds your grocery list. It's
-for anyone who buys groceries and wants to waste less food, and it works on a phone or a laptop.
+Homely targets a gap across all existing meal-tracking apps: how do I meet my goals with what I actually have left in the fridge? Homely omits tedious, manual work by scanning your fridge or grocery receipt to track real-time ingredients and their expiration. It maps meals for the week to meet both your diet goals and what you'll actually have left in stock over time. Get recommended meals from across the internet, proactively build grocery lists based on your learned preferences, track your nutrition across weeks, and learn any meal step-by-step in one place.
+
+Available on your phone or laptop.
+
+Homely brings the feeling of home: it knows what's in the fridge, has dinner planned, and teaches you how to make it.
 
 ![Homely's dashboard: fridge and grocery list summaries, today's nutrition, and shopping suggestions](docs/screenshots/dashboard.webp)
 
@@ -22,10 +23,16 @@ Open **<https://welcome-to-homely.vercel.app>** on your phone or laptop.
 Create an account (accounts and data stay in your browser), answer the short welcome questions, and
 start with the sample fridge or scan a receipt. Then you can:
 
-- scan a receipt, or up to 8 photos of your fridge and pantry, and check the items before adding them
-- open a recipe and cook it step by step, with timers
-- log what you ate and see calories and protein against your goal, by day and on a calendar
-- search Homely's recipes and recipes from TheMealDB, or have AI create recipes from what's in your fridge
+- Scan a receipt, or up to 8 photos of your fridge and pantry, and check the items before adding them
+- Open a recipe and cook it step by step, with timers
+- Log what you ate and see calories and protein against your goal, by day and on a calendar
+- Search recipes scraped across the internet, or have AI create recipes from what's in your fridge
+
+## How it was made
+
+I built Homely by first drafting a PRD outlining technical requirements, pain points, and features and then transtioning into iteratively prototyping, wireframing, and mapping out the user journey, page by page. With weekly usability testing sessions, I integrated feedback from other college students and working professionals living on their own to replace manual ingredient entry with fridge scanning, legitimize expiration tracking, simplify the user dashboard, and diversify recipe recommendations. While using these materials to direct Claude Code in building out the frontend and backend, I reviewed code and integrated the Google Gemini Vision and TheMealDB APIs to build the basic functionality of diet-informed recipe recommendations and fridge scanning. 
+
+With this project, I deepened my experience in iterative feature integration, AI prompt engineering, UX design, and product deployment to 50+ current users.
 
 ## Run it from the code
 
@@ -51,12 +58,6 @@ On Windows, start the server with `$env:NODE_OPTIONS = '--use-system-ca'; npm ru
 React 19, TypeScript, and Vite, with `motion` for animation and Lucide icons. Server functions in
 `api/` (made for Vercel) call Google Gemini, so the API key never reaches the browser. Recipe photos
 come from Unsplash and extra recipes from [TheMealDB](https://www.themealdb.com).
-
-## How it was made
-
-I built Homely by directing [Claude Code](https://claude.com/claude-code): I decided what to build
-and tried each feature, and Claude wrote the code. The full session logs are in [`ai-logs/`](ai-logs/),
-and [`PLAN.md`](PLAN.md) records what was built, when, and why.
 
 ## License
 
