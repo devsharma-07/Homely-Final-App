@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { readSession, type CookingSession } from "./cooking";
 import { ALLERGIES, CUISINES, DIETS, GOALS, SAMPLE_FRIDGE, type Allergy, type Cuisine, type Diet, type Goal, type Recipe } from "./data/catalog";
 import { addDays } from "./expiry";
@@ -259,6 +259,15 @@ export function loadState(storage: Storage | undefined = globalThis.localStorage
   }
 }
 
+/** True when this browser has readable data saved under `key`. */
+export function hasSavedState(key: string, storage: Storage = localStorage): boolean {
+  try {
+    return Array.isArray(asRecord(JSON.parse(storage.getItem(key) ?? "null")).items);
+  } catch {
+    return false;
+  }
+}
+
 export function saveState(state: HomelyState, storage: Storage | undefined = globalThis.localStorage, key: string = STORAGE_KEY): boolean {
   try {
     storage?.setItem(key, JSON.stringify(state));
@@ -290,15 +299,21 @@ export function sortByExpiry(items: FridgeItem[]): FridgeItem[] {
 export function useHomely(storageKey: string = STORAGE_KEY) {
   const [state, setState] = useState<HomelyState>(() => loadState(globalThis.localStorage, storageKey));
   const [saveFailed, setSaveFailed] = useState(false);
+  /** The newest state, even before React has re-rendered with it. */
+  const newest = useRef(state);
+  const getState = useCallback(() => newest.current, []);
 
-  /** Replaces the whole state; also used to undo by restoring an earlier snapshot. */
-  const replaceState = useCallback((next: HomelyState) => {
+  /** Replaces the whole state; also used to undo by restoring an earlier snapshot. False if the browser wouldn't save it. */
+  const replaceState = useCallback((next: HomelyState): boolean => {
     setGeneratedRecipes(next.generatedRecipes);
+    newest.current = next;
     setState(next);
-    setSaveFailed(!saveState(next, globalThis.localStorage, storageKey));
+    const saved = saveState(next, globalThis.localStorage, storageKey);
+    setSaveFailed(!saved);
+    return saved;
   }, [storageKey]);
 
   const update = useCallback((changes: Partial<HomelyState>) => replaceState({ ...state, ...changes }), [state, replaceState]);
 
-  return { state, saveFailed, replaceState, update };
+  return { state, saveFailed, getState, replaceState, update };
 }

@@ -50,7 +50,10 @@ import {
   missingIngredientEntries,
   shouldSuggestShopping,
 } from "./grocery";
-import { useHomely, type HomelyState } from "./homelyStore";
+import { applyRemoteChanges } from "./fridgeSync";
+import { hasSavedState, useHomely, type HomelyState } from "./homelyStore";
+import { useFridgeSync } from "./useFridgeSync";
+import { LoadingPage } from "./components/LoadingPage";
 import { dietAllows, expiringItems, rankForYou, scoreRecipes, shoppingSuggestions, type ScoredRecipe } from "./recommend";
 import { alertTimerDone } from "./timerAlert";
 import { useWakeLock } from "./useWakeLock";
@@ -111,7 +114,8 @@ interface AppProps {
 }
 
 export default function App({ storageKey, account }: AppProps = {}) {
-  const { state, saveFailed, replaceState } = useHomely(storageKey);
+  const [hadSavedData] = useState(() => storageKey !== undefined && hasSavedState(storageKey));
+  const { state, saveFailed, getState, replaceState } = useHomely(storageKey);
   const { items, settings, cookLog, grocery, generatedRecipes } = state;
   const [tab, setTab] = useState<Tab>("dashboard");
   const [fridgeFilter, setFridgeFilter] = useState<FilterId>("all");
@@ -159,6 +163,18 @@ export default function App({ storageKey, account }: AppProps = {}) {
   const selectedMeals = useMemo(() => (selectedDay ? mealsOn(cookLog, selectedDay) : []), [cookLog, selectedDay]);
   const [toast, setToast] = useState<Toast | null>(null);
   const [highlightedIds, setHighlightedIds] = useState<ReadonlySet<string>>(new Set());
+  const { status: syncStatus, retry: retrySync } = useFridgeSync({
+    cloud: account?.cloud,
+    hadSavedData,
+    state,
+    getState,
+    replaceState,
+    // Undo restores an earlier fridge, so it has to learn about these changes too or it would reverse them.
+    onRemoteChanges: (changes) =>
+      setToast((current) =>
+        current?.undoTo ? { ...current, undoTo: { ...current.undoTo, items: applyRemoteChanges(current.undoTo.items, changes) } } : current,
+      ),
+  });
 
   /** The current time, for everything that depends on today. Ticks every minute, and every second while a timer runs. */
   const [now, setNow] = useState(() => new Date());
@@ -632,6 +648,10 @@ export default function App({ storageKey, account }: AppProps = {}) {
   const title = tab === "dashboard" ? greeting(account?.name ?? "") : pageTitle;
   const timesCooked = (id: string) => cookLog.filter((entry) => entry.recipeId === id && wasCooked(entry)).length;
 
+  if (syncStatus === "loading" || syncStatus === "loadFailed") {
+    return <LoadingPage message="Getting your fridge…" failed={syncStatus === "loadFailed"} onRetry={() => void retrySync()} onSignOut={account?.onSignOut} />;
+  }
+
   return (
     <div className={`app-layout tab-${tab} cooking-${cookingMode}`}>
       <AppNav
@@ -660,6 +680,12 @@ export default function App({ storageKey, account }: AppProps = {}) {
         {saveFailed && (
           <p className="warning-banner" role="alert">
             Your browser isn't letting Homely save. Changes will be lost when you close this page.
+          </p>
+        )}
+
+        {syncStatus === "waiting" && (
+          <p className="warning-banner" role="alert">
+            Your latest fridge changes are only on this device for now. Homely will keep trying to save them to your account.
           </p>
         )}
 
@@ -882,6 +908,7 @@ export default function App({ storageKey, account }: AppProps = {}) {
         {!state.onboarded && (
           <OnboardingDialog
             key="onboarding"
+            offerSample={items.length === 0}
             onFinish={(nextSettings, loadSample) => replaceState(actions.finishOnboarding(state, nextSettings, loadSample))}
           />
         )}

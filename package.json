@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^2.29.1",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.90.0",
     "motion": "^14.2.0",
     "react": "^19.2.8",
@@ -19,6 +20,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
     "@types/node": "^24.13.3",

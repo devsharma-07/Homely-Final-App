@@ -13,8 +13,8 @@
 - React 19 + TypeScript + Vite; `motion` for animation, `lucide-react` for icons (line icons, not emojis), `zod` for validating AI responses.
 - Server functions in `api/` (Vercel serverless) call Google Gemini's free tier, so keys never reach the browser. `api/_gemini.ts` is the shared client. Limits: 10 scans per device per day, 20 AI folder picks per device per day.
 - Recipe photos come from Unsplash; extra recipes from TheMealDB.
-- App data and accounts are saved in the browser (`src/homelyStore.ts`, `src/auth.ts`).
-- Secrets go in `.env` (git-ignored); `.env.example` lists the variables: `GEMINI_API_KEY`, optional `GEMINI_MODEL`, `UNSPLASH_ACCESS_KEY`.
+- App data is saved in the browser (`src/homelyStore.ts`). With Supabase set up, accounts are online (`src/cloudAuth.ts`) and the fridge syncs (`src/fridgeSync.ts`, `src/useFridgeSync.ts`); tables and access rules are in `supabase/migrations/`. Without it, accounts stay in the browser (`src/auth.ts`).
+- Secrets go in `.env` (git-ignored); `.env.example` lists the variables: `GEMINI_API_KEY`, optional `GEMINI_MODEL`, `UNSPLASH_ACCESS_KEY`, and the public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (never the secret key).
 
 ## Commands
 

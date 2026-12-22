@@ -120,6 +120,18 @@ Figtree fonts), expiry logic, and recipe matching.
 
 ## Next
 
+- **Database, stage 1: online sign-in and fridge sync** (built 2026-12-22 on the `supabase-sync` branch;
+  Dev set up Supabase and tried it on laptop, phone, and a second account: "everything is working"):
+  - Finish line: create an account on the laptop and add milk; sign in on the phone and see the milk; sign
+    in as a second user and don't see it.
+  - Setup (done by Dev for local testing): create the Supabase project, run `supabase/migrations/20261222000000_fridge_items.sql`,
+    set the site address for confirmation emails, and put the two `VITE_SUPABASE_` values in `.env`.
+  - Not included yet: "Forgot password?", deleting an account, and syncing preferences (a second device
+    asks the welcome questions again). The first two should be done before this goes live, along
+    with an email service for confirmation emails and turning "Confirm email" back on in Supabase (off for testing).
+  - Stage 2: AI limits counted on the server. Stage 3: sync the meal log, grocery list, meal plan, and
+    preferences.
+
 0. **Meal plan, next round (Dev, 2026-12-06):** after Dev tries it, more ways
    to tie the plan into the rest of Homely (for example, a "For your plan"
    group on the grocery list and planned meals on the calendar).
@@ -548,6 +560,17 @@ most before the planned animations and swipe gestures (item 24 in **Next**).
   against published test values), and the form now always shows an error.
 
 ## Decisions
+
+- 2026-12-22: Dev chose to add a database (Supabase: Postgres and sign-in together), partly to prepare for
+  technical interviews. Claude's choices:
+  - Each device remembers the fridge as the server last had it, and compares both sides with that. Offline
+    changes are kept, and deleted food doesn't come back.
+  - If two devices change one item, the last to sync wins. An edit beats a deletion.
+  - The database checks who owns every row (row-level security); a test runs those rules in a real Postgres.
+  - Fridges saved before accounts were online are uploaded when someone registers with the same email.
+    This was planned for stage 2, but without it their food could have been lost.
+  - Without the Supabase settings Homely works as before, so the live site is unaffected until they're added.
+  - Homely still asks for the password again after a week away.
 
 - 2026-11-12: Accounts. Dev wants each person's data kept secure and personal,
   and Homely to feel like an established platform anyone can use. Claude

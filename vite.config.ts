@@ -62,5 +62,7 @@ export default defineConfig({
   plugins: [react(), localApi()],
   test: {
     environment: "jsdom",
+    // Tests must never reach the real Supabase project named in .env; those that need one use src/fakeSupabase.ts.
+    env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "" },
   },
 });

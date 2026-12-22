@@ -4729,6 +4729,20 @@ div:has(> .recipe-hero) + .dialog-body {
   font-size: 16px;
 }
 
+.auth-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.auth-loading p {
+  margin: 0;
+}
+
 .auth-submit {
   min-height: 46px;
   justify-content: center;

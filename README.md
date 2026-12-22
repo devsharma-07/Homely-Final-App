@@ -20,7 +20,7 @@ Homely brings the feeling of home: it knows what's in the fridge, has dinner pla
 
 Open **<https://welcome-to-homely.vercel.app>** on your phone or laptop.
 
-Create an account (accounts and data stay in your browser), answer the short welcome questions, and
+Create an account (your fridge syncs between your devices; everything else stays in your browser), answer the short welcome questions, and
 start with the sample fridge or scan a receipt. Then you can:
 
 - Scan a receipt, or up to 8 photos of your fridge and pantry, and check the items before adding them
@@ -36,7 +36,7 @@ With this project, I deepened my experience in iterative feature integration, AI
 
 ## Run it from the code
 
-You need [Node.js](https://nodejs.org) 20 or newer and a free Gemini API key from
+You need [Node.js](https://nodejs.org) 22 or newer and a free Gemini API key from
 <https://aistudio.google.com/apikey>.
 
 ```bash
@@ -48,6 +48,10 @@ npm run dev
 Open <http://localhost:5173>. To use it on your phone, join the same Wi-Fi and open the `Network:`
 address that `npm run dev` prints. `UNSPLASH_ACCESS_KEY` is optional: it adds photos to AI-made recipes.
 
+Online accounts are optional too. Create a [Supabase](https://supabase.com) project, run the SQL in
+`supabase/migrations/` in its SQL Editor, and fill in the two `VITE_SUPABASE_` values in `.env`. Without
+them, accounts and data stay in the browser.
+
 If every AI feature fails with `fetch failed`, your network or antivirus is probably inspecting HTTPS.
 On Windows, start the server with `$env:NODE_OPTIONS = '--use-system-ca'; npm run dev`.
 
@@ -57,7 +61,7 @@ On Windows, start the server with `$env:NODE_OPTIONS = '--use-system-ca'; npm ru
 
 React 19, TypeScript, and Vite, with `motion` for animation and Lucide icons. Server functions in
 `api/` (made for Vercel) call Google Gemini, so the API key never reaches the browser. Recipe photos
-come from Unsplash and extra recipes from [TheMealDB](https://www.themealdb.com).
+come from Unsplash, accounts and fridge sync use Supabase (Postgres), and extra recipes from [TheMealDB](https://www.themealdb.com).
 
 ## License
 

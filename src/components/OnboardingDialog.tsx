@@ -7,12 +7,14 @@ import { CalorieInput, CuisineChoices, DietChoices, FavoriteFoodsInput, GoalChoi
 
 interface OnboardingDialogProps {
   onFinish: (settings: Settings, loadSample: boolean) => void;
+  /** False when the fridge already has food in it, such as on someone's second device. */
+  offerSample?: boolean;
 }
 
-export function OnboardingDialog({ onFinish }: OnboardingDialogProps) {
+export function OnboardingDialog({ onFinish, offerSample = true }: OnboardingDialogProps) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [calories, setCalories] = useState(String(DEFAULT_SETTINGS.calorieGoal));
-  const [loadSample, setLoadSample] = useState(true);
+  const [loadSample, setLoadSample] = useState(offerSample);
   const caloriesValid = isValidCalorieGoal(Number(calories));
 
   const skip = () => onFinish(DEFAULT_SETTINGS, loadSample);
@@ -69,13 +71,15 @@ export function OnboardingDialog({ onFinish }: OnboardingDialogProps) {
         <CalorieInput id="onboarding-calories" value={calories} onChange={setCalories} />
         {!caloriesValid && <p className="field-error">Enter a whole number between 800 and 6,000.</p>}
       </div>
-      <label className="sample-toggle">
-        <input type="checkbox" checked={loadSample} onChange={(event) => setLoadSample(event.target.checked)} />
-        <span>
-          <strong>Load a sample fridge</strong>
-          <small>Explore with example groceries. You can delete them any time.</small>
-        </span>
-      </label>
+      {offerSample && (
+        <label className="sample-toggle">
+          <input type="checkbox" checked={loadSample} onChange={(event) => setLoadSample(event.target.checked)} />
+          <span>
+            <strong>Load a sample fridge</strong>
+            <small>Explore with example groceries. You can delete them any time.</small>
+          </span>
+        </label>
+      )}
     </Dialog>
   );
 }

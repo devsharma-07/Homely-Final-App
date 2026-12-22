@@ -3,6 +3,7 @@ import type { Cuisine } from "../data/catalog";
 import { isValidCalorieGoal } from "../homelyStore";
 import type { Settings } from "../types";
 import { MAX_NAME_LENGTH } from "../auth";
+import type { RenameOutcome } from "../cloudAuth";
 import type { Account } from "./AuthGate";
 import { Icon } from "./Icon";
 import { AllergyChoices, CalorieInput, CuisineChoices, DietChoices, FavoriteFoodsInput, GoalChoices } from "./SettingsFields";
@@ -17,7 +18,7 @@ interface PreferencesScreenProps {
 /** Change the first name Homely greets you with. Not a nested form: it sits inside the preferences form. */
 function AccountName({ account }: { account: Account }) {
   const [name, setName] = useState(account.name);
-  const [status, setStatus] = useState<"idle" | "saved" | "invalid">("idle");
+  const [status, setStatus] = useState<"idle" | RenameOutcome>("idle");
   return (
     <div className="account-name">
       <label className="field">
@@ -33,7 +34,7 @@ function AccountName({ account }: { account: Account }) {
           }}
         />
       </label>
-      <button type="button" className="btn btn-small" onClick={() => setStatus(account.onRename(name) ? "saved" : "invalid")}>
+      <button type="button" className="btn btn-small" onClick={() => void account.onRename(name).then(setStatus)}>
         Save name
       </button>
       {status === "saved" && (
@@ -44,6 +45,11 @@ function AccountName({ account }: { account: Account }) {
       {status === "invalid" && (
         <p className="field-error" role="alert">
           Enter a first name of up to {MAX_NAME_LENGTH} characters.
+        </p>
+      )}
+      {status === "failed" && (
+        <p className="field-error" role="alert">
+          Couldn't save your name. Check your connection and try again.
         </p>
       )}
     </div>
