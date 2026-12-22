@@ -484,6 +484,10 @@ most before the planned animations and swipe gestures (item 24 in **Next**).
 
 ## Problems
 
+- 2026-12-22: Scanning on the laptop said "Something went wrong while scanning." Cause: Norton Antivirus
+  inspects HTTPS with its own certificate, which Node doesn't trust (the 2026-12-06 problem again, when the
+  server is started without the special option). Fix: `npm run dev` now trusts Windows' certificates by itself.
+
 - 2026-11-09: A YouTube import failed with "The server's API key isn't
   working." Cause: Gemini answers 403 for videos it can't watch (the test
   video ID wasn't available), and Homely read every 403 as a bad key. Now a

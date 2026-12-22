@@ -53,7 +53,7 @@ Online accounts are optional too. Create a [Supabase](https://supabase.com) proj
 them, accounts and data stay in the browser.
 
 If every AI feature fails with `fetch failed`, your network or antivirus is probably inspecting HTTPS.
-On Windows, start the server with `$env:NODE_OPTIONS = '--use-system-ca'; npm run dev`.
+Homely handles this on recent versions of Node (22.19 or 24.5 and newer), so update Node and try again.
 
 `npm test` runs the tests, `npm run lint` the linter, and `npm run build` makes a production build.
 

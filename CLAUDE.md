@@ -26,7 +26,7 @@ npm run lint     # oxlint
 npm run build    # type check + production build into dist/
 ```
 
-If every AI feature fails locally with `fetch failed`, start the dev server with `$env:NODE_OPTIONS = '--use-system-ca'` (antivirus or network HTTPS inspection). See `README.md` for setup and deploy.
+The dev server trusts the computer's own certificates (`devCertificates.ts`), because antivirus such as Norton inspects HTTPS and otherwise every AI feature fails locally with `fetch failed`. See `README.md` for setup and deploy.
 
 ## Working style
 

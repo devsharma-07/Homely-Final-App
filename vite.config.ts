@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { parseEnv } from "node:util";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
+import { trustSystemCertificates } from "./devCertificates.ts";
 
 /**
  * Copies GEMINI_* and UNSPLASH_* settings from .env into the server's environment. Runs on
@@ -34,6 +35,7 @@ function localApi(): Plugin {
   return {
     name: "homely-local-api",
     configureServer(server: ViteDevServer) {
+      trustSystemCertificates();
       for (const name of API_FUNCTIONS) {
         server.middlewares.use(`/api/${name}`, async (req: IncomingMessage, res: ServerResponse) => {
           if (req.method !== "POST") {
