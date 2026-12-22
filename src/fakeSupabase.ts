@@ -30,6 +30,9 @@ export class FakeSupabase {
   confirmEmails = false;
   /** Every write the app sent, to check it isn't saving more than it should. */
   writes: string[] = [];
+  /** AI uses per account and feature: tries are counted before the AI is asked, used after it answers. */
+  aiUsage: { user_id: string; day: string; feature: string; tries: number; used: number }[] = [];
+  aiLimit = 10;
   readonly url: string;
 
   constructor(url: string) {
@@ -104,9 +107,26 @@ export class FakeSupabase {
     return json({ message: `Not faked: ${path}` }, 404);
   }
 
+  private countAiUse(url: URL, user: FakeUser, { p_feature: feature, p_day: day }: { p_feature: string; p_day: string }): Response {
+    let row = this.aiUsage.find((candidate) => candidate.user_id === user.id && candidate.day === day && candidate.feature === feature);
+    if (!row) this.aiUsage.push((row = { user_id: user.id, day, feature, tries: 0, used: 0 }));
+    if (url.pathname.endsWith("/finish_ai_use")) {
+      row.used += 1;
+      return json(null, 204);
+    }
+    if (row.used >= this.aiLimit) return json("limit");
+    row.tries += 1;
+    return json("ok");
+  }
+
   private rest(url: URL, method: string, body: unknown, init: RequestInit): Response {
     const user = this.caller(init);
     if (!user) return json({ code: "42501", message: "permission denied for table fridge_items" }, 401);
+    if (url.pathname.includes("/rpc/")) return this.countAiUse(url, user, body as { p_feature: string; p_day: string });
+    if (url.pathname.endsWith("/ai_usage")) {
+      const day = url.searchParams.get("day")?.replace("eq.", "");
+      return json(this.aiUsage.filter((row) => row.user_id === user.id && row.day === day).map(({ feature, used }) => ({ feature, used })));
+    }
     const mine = this.rows.filter((row) => row.user_id === user.id);
     if (method === "GET") {
       const from = Number(url.searchParams.get("offset") ?? 0);

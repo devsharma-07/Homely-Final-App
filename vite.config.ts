@@ -7,14 +7,14 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { trustSystemCertificates } from "./devCertificates.ts";
 
 /**
- * Copies GEMINI_* and UNSPLASH_* settings from .env into the server's environment. Runs on
+ * Copies GEMINI_*, UNSPLASH_*, and VITE_SUPABASE_* settings from .env into the server's environment. Runs on
  * every scan so a newly saved key works right away. (Vite's loadEnv never
  * replaces a value that is already set, so an empty key from before would stick.)
  */
 function loadLocalSecrets() {
   if (!existsSync(".env")) return;
   for (const [name, value] of Object.entries(parseEnv(readFileSync(".env", "utf8")))) {
-    if ((name.startsWith("GEMINI_") || name.startsWith("UNSPLASH_")) && value !== undefined) process.env[name] = value;
+    if (/^(GEMINI|UNSPLASH|VITE_SUPABASE)_/.test(name) && value !== undefined) process.env[name] = value;
   }
 }
 
@@ -47,7 +47,11 @@ function localApi(): Plugin {
           const apiModule = await server.ssrLoadModule(`/api/${name}.ts`);
           const request = new Request(`http://localhost/api/${name}`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: req.headers.authorization ?? "",
+              "X-Homely-Day": String(req.headers["x-homely-day"] ?? ""),
+            },
             body: new Uint8Array(await readBody(req)),
           });
           const response: Response = await apiModule.POST(request);

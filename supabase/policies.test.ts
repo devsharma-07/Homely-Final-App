@@ -1,35 +1,18 @@
 // @vitest-environment node
-import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createTestDatabase, DEV, FRIEND, runAs } from "./testDatabase";
 
 // Runs the real migration in a real Postgres (inside this process), so the access rules themselves are tested.
-const DEV = "11111111-1111-4111-8111-111111111111";
-const FRIEND = "22222222-2222-4222-8222-222222222222";
 const MILK = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 let db: PGlite;
 
 beforeAll(async () => {
-  db = new PGlite();
-  // The parts of Supabase the migration relies on.
-  await db.exec(`
-    create role anon; create role authenticated;
-    create schema auth; grant usage on schema auth to anon, authenticated;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    insert into auth.users values ('${DEV}'), ('${FRIEND}');
-  `);
-  await db.exec(readFileSync("supabase/migrations/20261222000000_fridge_items.sql", "utf8"));
+  db = await createTestDatabase();
 }, 60_000);
 afterAll(() => db.close());
 
-/** Runs one statement the way Supabase does for a signed-in person, or a visitor when `userId` is null. */
-async function as(userId: string | null, statement: string) {
-  return db.transaction(async (tx) => {
-    await tx.exec(`set local role ${userId ? "authenticated" : "anon"}; set local request.jwt.claim.sub = '${userId ?? ""}';`);
-    return tx.query<{ name: string }>(statement);
-  });
-}
+const as = (userId: string | null, statement: string) => runAs<{ name: string }>(db, userId, statement);
 
 const insertMilk = (owner: string) =>
   `insert into public.fridge_items (user_id, id, name, category, quantity, unit, expiry, added_at)

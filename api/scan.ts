@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, generateJson, jsonResponse, readApiKey } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 
 // Vercel serverless function: POST /api/scan
 // Body, a receipt or grocery haul: { image: <base64 string>, mediaType: "image/jpeg" | "image/png" | "image/webp" }
@@ -187,7 +188,7 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof scan === "string") return jsonResponse({ error: scan }, 400);
 
   try {
-    return jsonResponse(await scanPhotos(apiKey, scan));
+    return jsonResponse(await withDailyLimit(request, "scan", () => scanPhotos(apiKey, scan)));
   } catch (error) {
     return errorResponse(error, "Scan", "Something went wrong while scanning.");
   }

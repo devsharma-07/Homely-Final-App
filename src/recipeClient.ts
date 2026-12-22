@@ -1,3 +1,4 @@
+import { postToAi } from "./aiClient";
 import type { Cuisine, Recipe } from "./data/catalog";
 import { newId } from "./newId";
 import type { FridgeItem, Settings } from "./types";
@@ -24,19 +25,15 @@ export async function generateRecipes(
   const fridge = [...new Set(items.filter((item) => hasSome(item) && daysUntil(item.expiry) >= 0).map((item) => item.name.toLowerCase()))];
   let response: Response;
   try {
-    response = await fetch("/api/recipes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        query: query.trim().slice(0, 80),
-        ...filters,
-        fridge: fridge.slice(0, 120),
-        diet: settings.diet,
-        allergies: settings.allergies,
-        goal: settings.goals.join(", "),
-        favoriteFoods: settings.favoriteFoods,
-        avoidNames: avoidNames.slice(0, 80),
-      }),
+    response = await postToAi("/api/recipes", {
+      query: query.trim().slice(0, 80),
+      ...filters,
+      fridge: fridge.slice(0, 120),
+      diet: settings.diet,
+      allergies: settings.allergies,
+      goal: settings.goals.join(", "),
+      favoriteFoods: settings.favoriteFoods,
+      avoidNames: avoidNames.slice(0, 80),
     });
   } catch {
     throw new Error("Couldn't reach Homely's AI. Check your connection and try again.");

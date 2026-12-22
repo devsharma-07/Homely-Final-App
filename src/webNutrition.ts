@@ -2,6 +2,7 @@
 // is opened; if it can't (offline, or out of estimates today), a built-in table of common
 // ingredients gives a rough number instead, so a logged meal always counts toward the day.
 import type { NutritionEstimate } from "../api/nutrition";
+import { postToAi } from "./aiClient";
 import type { Nutrition, Recipe } from "./data/catalog";
 import { recordEstimate } from "./scanLimit";
 import { hasWordStarting } from "./search";
@@ -190,16 +191,11 @@ function isEstimate(value: unknown): value is NutritionEstimate {
 /** Asks Homely's AI to estimate an online recipe. Resolves to null if it can't, so the caller falls back to the table. */
 export async function fetchAiEstimate(recipe: Recipe, signal?: AbortSignal): Promise<NutritionEstimate | null> {
   try {
-    const response = await fetch("/api/nutrition", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal,
-      body: JSON.stringify({
-        name: recipe.name.slice(0, 100),
-        ingredients: recipe.ingredients.slice(0, 25).map((ingredient) => ({ ingredient: ingredient.slice(0, 60), amount: (recipe.amounts?.[ingredient] ?? "").slice(0, 60) })),
-        steps: recipe.steps.slice(0, 40).map((step) => step.slice(0, 1500)),
-      }),
-    });
+    const response = await postToAi("/api/nutrition", {
+      name: recipe.name.slice(0, 100),
+      ingredients: recipe.ingredients.slice(0, 25).map((ingredient) => ({ ingredient: ingredient.slice(0, 60), amount: (recipe.amounts?.[ingredient] ?? "").slice(0, 60) })),
+      steps: recipe.steps.slice(0, 40).map((step) => step.slice(0, 1500)),
+    }, signal);
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok || !isEstimate(body)) return null;
     recordEstimate();

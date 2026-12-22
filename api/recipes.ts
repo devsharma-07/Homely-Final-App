@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { errorResponse, generateJson, jsonResponse, readApiKey } from "./_gemini.js";
+import { errorResponse, generateJson, jsonResponse, readApiKey, TaskError } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 
 // Vercel serverless function: POST /api/recipes
 // Body: GenerateRequest (below). Returns: { recipes: GeneratedRecipe[] } or { error }
@@ -216,19 +217,22 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof generateRequest === "string") return jsonResponse({ error: generateRequest }, 400);
 
   try {
-    const result = await generateJson({
-      apiKey,
-      contents: buildPrompt(generateRequest),
-      schema: GeneratedSchema,
-      timeoutMs: PER_MODEL_TIMEOUT_MS,
-      unreadableMessage: "Homely's AI sent back recipes it couldn't read. Try again.",
-      label: "Recipes",
+    const answer = await withDailyLimit(request, "recipes", async () => {
+      const result = await generateJson({
+        apiKey,
+        contents: buildPrompt(generateRequest),
+        schema: GeneratedSchema,
+        timeoutMs: PER_MODEL_TIMEOUT_MS,
+        unreadableMessage: "Homely's AI sent back recipes it couldn't read. Try again.",
+        label: "Recipes",
+      });
+      const recipes = normalizeRecipes(result.recipes, generateRequest);
+      if (recipes.length === 0) {
+        throw new TaskError("Couldn't come up with recipes that fit all your filters. Try loosening one.", 422);
+      }
+      return { recipes };
     });
-    const recipes = normalizeRecipes(result.recipes, generateRequest);
-    if (recipes.length === 0) {
-      return jsonResponse({ error: "Couldn't come up with recipes that fit all your filters. Try loosening one." }, 422);
-    }
-    return jsonResponse({ recipes });
+    return jsonResponse(answer);
   } catch (error) {
     return errorResponse(error, "Recipes", "Something went wrong while creating recipes.");
   }

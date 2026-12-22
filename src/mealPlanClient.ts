@@ -1,4 +1,5 @@
 import type { AiPlannedMeal, MealPlanRequest } from "../api/meal-plan";
+import { postToAi } from "./aiClient";
 import type { Recipe } from "./data/catalog";
 import { daysUntil } from "./expiry";
 import { addMeal, emptySlots, generateLocally, mealsIn, planToKeep, suitedSlots, type GenerateMode } from "./mealPlan";
@@ -66,12 +67,7 @@ export function buildPlanRequest(input: PlanWeekInput, kept: PlannedMeal[]): Mea
 }
 
 async function fetchAiMeals(request: MealPlanRequest): Promise<AiPlannedMeal[]> {
-  const response = await fetch("/api/meal-plan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    signal: AbortSignal.timeout(AI_PATIENCE_MS),
-  });
+  const response = await postToAi("/api/meal-plan", request, AbortSignal.timeout(AI_PATIENCE_MS));
   const body = (await response.json().catch(() => ({}))) as { meals?: AiPlannedMeal[]; error?: string };
   if (!response.ok || !Array.isArray(body.meals)) throw new Error(body.error ?? "Homely's AI couldn't plan your week.");
   return body.meals;

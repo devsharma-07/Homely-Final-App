@@ -1,3 +1,4 @@
+import { postToAi } from "./aiClient";
 import type { ScanResult } from "./types";
 
 // Phone photos are often 5–10 MB. Shrinking them keeps uploads fast, stays under
@@ -29,11 +30,7 @@ export async function shrinkPhoto(file: File, { maxDimension, quality } = RECEIP
 async function sendScan(body: object): Promise<ScanResult> {
   let response: Response;
   try {
-    response = await fetch("/api/scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    response = await postToAi("/api/scan", body);
   } catch {
     throw new Error("Couldn't reach the scanner. Check your connection and try again.");
   }

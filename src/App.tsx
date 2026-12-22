@@ -39,6 +39,7 @@ import { cachedOnlineLibrary, downloadOnlineLibrary, isStale, readSavedLibrary }
 import { applyScannedDrafts, type DraftItem } from "./review";
 import { allRecipes, findRecipe, onlineExtras } from "./recipeLibrary";
 import { estimatesLeftToday, generationsLeftToday, recordGeneration } from "./scanLimit";
+import { useAccountUsage, useUsesLeft } from "./useAiUsage";
 import { hasActiveFilters, matchesFilters, matchesSearch, searchRecipes } from "./search";
 import { estimateFromTable, fetchAiEstimate, readEstimateCache, saveEstimateCache, withEstimate, type NutritionEstimate } from "./webNutrition";
 import { lookUpUntil, searchWebRecipes, WEB_PAGE_SIZE, type Shows } from "./webRecipes";
@@ -149,7 +150,8 @@ export default function App({ storageKey, account }: AppProps = {}) {
   /** The search inside My Recipes' "Recommended for you". */
   const [recipesQuery, setRecipesQuery] = useState("");
   const [generationStatus, setGenerationStatus] = useState<GenerationStatus>({ kind: "idle" });
-  const [generationsLeft, setGenerationsLeft] = useState(() => generationsLeftToday());
+  useAccountUsage(account?.cloud);
+  const generationsLeft = useUsesLeft(generationsLeftToday);
   /** IDs generated for one search (keyed by the search and filters), shown in the AI panel. */
   const [aiBatch, setAiBatch] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
   /** Online recipes for the current search, from TheMealDB. */
@@ -434,17 +436,13 @@ export default function App({ storageKey, account }: AppProps = {}) {
 
   /** "Create recipes": asks Gemini for recipes matching the search, then saves them to the library. */
   async function handleGenerate(query: string, filters: RecipeFilters) {
-    if (generationsLeftToday() === 0) {
-      setGenerationsLeft(0);
-      return;
-    }
+    if (generationsLeftToday() === 0) return;
     const key = generationKey(query, filters);
     setGenerationStatus({ kind: "loading" });
     try {
       const avoidNames = allRecipes().map((recipe) => recipe.name);
       const created = await generateRecipes(query, filters, state.items, settings, avoidNames);
       recordGeneration();
-      setGenerationsLeft(generationsLeftToday());
       // Generating can take a minute, so save into the latest state, not the one from when it started.
       const { state: current, replaceState: save } = latest.current;
       save(actions.addGeneratedRecipes(current, created));

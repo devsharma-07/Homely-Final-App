@@ -48,8 +48,8 @@ npm run dev
 Open <http://localhost:5173>. To use it on your phone, join the same Wi-Fi and open the `Network:`
 address that `npm run dev` prints. `UNSPLASH_ACCESS_KEY` is optional: it adds photos to AI-made recipes.
 
-Online accounts are optional too. Create a [Supabase](https://supabase.com) project, run the SQL in
-`supabase/migrations/` in its SQL Editor, and fill in the two `VITE_SUPABASE_` values in `.env`. Without
+Online accounts are optional too. Create a [Supabase](https://supabase.com) project, run each SQL file in
+`supabase/migrations/` in its SQL Editor, oldest first, and fill in the two `VITE_SUPABASE_` values in `.env`. Without
 them, accounts and data stay in the browser.
 
 If every AI feature fails with `fetch failed`, your network or antivirus is probably inspecting HTTPS.

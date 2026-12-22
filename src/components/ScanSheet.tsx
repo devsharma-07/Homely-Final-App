@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { newId } from "../newId";
 import { draftProblem, emptyDraft, fridgeScanDrafts, scannedToDrafts, type DraftItem } from "../review";
 import { MAX_FRIDGE_PHOTOS, scanFridgePhotos, scanPhoto } from "../scanClient";
-import { DAILY_SCAN_LIMIT, recordScan, scansLeftToday } from "../scanLimit";
+import { DAILY_SCAN_LIMIT, recordScan, refreshAiUsage, scansLeftToday } from "../scanLimit";
+import { useUsesLeft } from "../useAiUsage";
 import { estimateScanSeconds, timedScan } from "../scanTiming";
 import type { FridgeItem, ScanResult } from "../types";
 import { Dialog } from "./Dialog";
@@ -45,7 +46,9 @@ export function ScanSheet({ items, onClose, onAdd }: ScanSheetProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [showProblems, setShowProblems] = useState(false);
-  const [scansLeft, setScansLeft] = useState(() => scansLeftToday());
+  const scansLeft = useUsesLeft(scansLeftToday);
+  // Another device may have scanned since Homely was opened.
+  useEffect(() => void refreshAiUsage(), []);
   const [estimateSeconds, setEstimateSeconds] = useState(0);
   // Each scan gets a number so a slow, outdated scan can't overwrite a newer one.
   const latestScan = useRef(0);
@@ -87,7 +90,6 @@ export function ScanSheet({ items, onClose, onAdd }: ScanSheetProps) {
 
   async function runScan(files: File[]) {
     if (scansLeftToday() === 0) {
-      setScansLeft(0);
       setStage({ kind: "error", message: `You've used today's ${DAILY_SCAN_LIMIT} scans. They reset tomorrow.` });
       return;
     }
@@ -98,7 +100,6 @@ export function ScanSheet({ items, onClose, onAdd }: ScanSheetProps) {
       const knownNames = [...new Set(items.map((item) => item.name))];
       const result = await timedScan(mode, files.length, () => (mode === "fridge" ? scanFridgePhotos(files, knownNames) : scanPhoto(files[0])));
       recordScan();
-      setScansLeft(scansLeftToday());
       if (scanId !== latestScan.current) return;
       setDrafts(mode === "fridge" ? fridgeScanDrafts(result.items, items) : scannedToDrafts(result.items));
       setShowProblems(false);

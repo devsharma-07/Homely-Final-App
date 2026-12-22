@@ -129,8 +129,15 @@ Figtree fonts), expiry logic, and recipe matching.
   - Not included yet: "Forgot password?", deleting an account, and syncing preferences (a second device
     asks the welcome questions again). The first two should be done before this goes live, along
     with an email service for confirmation emails and turning "Confirm email" back on in Supabase (off for testing).
-  - Stage 2: AI limits counted on the server. Stage 3: sync the meal log, grocery list, meal plan, and
+  - Stage 3: sync the meal log, grocery list, meal plan, and
     preferences.
+
+- **Database, stage 2: daily AI limits per account** (built 2026-12-22 on the `supabase-sync` branch, after Dev
+  saw scans on the laptop not lowering the count on the phone; Dev ran
+  `supabase/migrations/20261222000001_ai_usage.sql` and tried it: a scan on the laptop now lowers the count on
+  the phone too. Clearing the browser's data hasn't been tried by hand; a test covers it):
+  - Finish line: scan on the laptop, and the phone shows one fewer left; clearing the browser's data and signing
+    back in doesn't reset the count; the scan endpoint refuses anyone not signed in, before asking Google.
 
 0. **Meal plan, next round (Dev, 2026-12-06):** after Dev tries it, more ways
    to tie the plan into the rest of Homely (for example, a "For your plan"
@@ -564,6 +571,14 @@ most before the planned animations and swipe gestures (item 24 in **Next**).
   against published test values), and the form now always shows an error.
 
 ## Decisions
+
+- 2026-12-22: Daily AI limits moved into the database. Claude's choices:
+  - All six AI features are counted per account, with the same limits as before.
+  - A try is counted before the AI is asked and never given back; a use is counted once it answers. People only
+    see uses, so a failed scan is free, but tries stop at three times the limit so failures can't be endless.
+  - The server passes on the person's own sign-in instead of holding a secret Supabase key.
+  - Limits reset at the person's own midnight. If the count can't be checked, the AI doesn't run.
+  - Without the Supabase settings (the live site today) the count stays in the browser and the endpoints are open.
 
 - 2026-12-22: Dev chose to add a database (Supabase: Postgres and sign-in together), partly to prepare for
   technical interviews. Claude's choices:

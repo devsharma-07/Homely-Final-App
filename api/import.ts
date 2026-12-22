@@ -1,6 +1,7 @@
 import { ApiError } from "@google/genai";
 import { z } from "zod";
 import { errorResponse, generateJson, jsonResponse, readApiKey, TaskError } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 import { CUISINES } from "./recipes.js";
 
 // Vercel serverless function: POST /api/import
@@ -317,6 +318,33 @@ async function extractWithGemini(apiKey: string, contents: Parameters<typeof gen
   return recipe;
 }
 
+/** Reads the recipe from wherever it is. Throws a TaskError with a message for the user if it can't. */
+async function readRecipe(importRequest: ImportRequest): Promise<ImportedRecipe> {
+  // Recipe sites usually describe the recipe exactly in their page data, which needs no AI at all.
+  let pageText = "";
+  if (importRequest.kind === "website") {
+    const html = await fetchPage(importRequest.url);
+    const node = findJsonLdRecipe(html);
+    const fromPage = node && recipeFromJsonLd(node);
+    if (fromPage) return fromPage;
+    pageText = htmlToText(html);
+    if (pageText.length < 200) throw new TaskError("That page has almost no text. Take a screenshot of the recipe and import that instead.", 422);
+  }
+
+  const apiKey = readApiKey();
+  if (!apiKey) throw new TaskError("The server is missing its GEMINI_API_KEY.", 500);
+  if (importRequest.kind === "photo") {
+    const contents = [{ inlineData: { mimeType: importRequest.mediaType, data: importRequest.image } }, { text: PROMPT }];
+    return await extractWithGemini(apiKey, contents, READ_TIMEOUT_MS, "photo");
+  }
+  if (importRequest.kind === "video") {
+    const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId(importRequest.url)}`;
+    const contents = [{ fileData: { fileUri: videoUrl, mimeType: "video/mp4" } }, { text: `${PROMPT}\nUse what is said and shown in the video, and its description.` }];
+    return await extractWithGemini(apiKey, contents, VIDEO_TIMEOUT_MS, "video");
+  }
+  return await extractWithGemini(apiKey, `${PROMPT}\n\nThe recipe page's text:\n${pageText}`, READ_TIMEOUT_MS, "page");
+}
+
 export async function POST(request: Request): Promise<Response> {
   let body: unknown;
   try {
@@ -328,29 +356,7 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof importRequest === "string") return jsonResponse({ error: importRequest }, 400);
 
   try {
-    // Recipe sites usually describe the recipe exactly in their page data, which needs no AI at all.
-    let pageText = "";
-    if (importRequest.kind === "website") {
-      const html = await fetchPage(importRequest.url);
-      const node = findJsonLdRecipe(html);
-      const fromPage = node && recipeFromJsonLd(node);
-      if (fromPage) return jsonResponse(fromPage);
-      pageText = htmlToText(html);
-      if (pageText.length < 200) throw new TaskError("That page has almost no text. Take a screenshot of the recipe and import that instead.", 422);
-    }
-
-    const apiKey = readApiKey();
-    if (!apiKey) return jsonResponse({ error: "The server is missing its GEMINI_API_KEY." }, 500);
-    if (importRequest.kind === "photo") {
-      const contents = [{ inlineData: { mimeType: importRequest.mediaType, data: importRequest.image } }, { text: PROMPT }];
-      return jsonResponse(await extractWithGemini(apiKey, contents, READ_TIMEOUT_MS, "photo"));
-    }
-    if (importRequest.kind === "video") {
-      const videoUrl = `https://www.youtube.com/watch?v=${youtubeVideoId(importRequest.url)}`;
-      const contents = [{ fileData: { fileUri: videoUrl, mimeType: "video/mp4" } }, { text: `${PROMPT}\nUse what is said and shown in the video, and its description.` }];
-      return jsonResponse(await extractWithGemini(apiKey, contents, VIDEO_TIMEOUT_MS, "video"));
-    }
-    return jsonResponse(await extractWithGemini(apiKey, `${PROMPT}\n\nThe recipe page's text:\n${pageText}`, READ_TIMEOUT_MS, "page"));
+    return jsonResponse(await withDailyLimit(request, "import", () => readRecipe(importRequest)));
   } catch (error) {
     // Gemini refuses videos it can't watch (private, removed, or age-restricted) with a permission error.
     if (importRequest.kind === "video" && error instanceof ApiError && (error.status === 403 || error.status === 400)) {

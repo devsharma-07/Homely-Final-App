@@ -1,8 +1,9 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { CUISINES, type Cuisine, type Recipe } from "../data/catalog";
 import { importedToForm, importRecipe, type ImportSource } from "../importClient";
 import { buildOwnRecipe, EMPTY_OWN_RECIPE, type OwnRecipeErrors, type OwnRecipeForm } from "../ownRecipe";
-import { DAILY_IMPORT_LIMIT, importsLeftToday } from "../scanLimit";
+import { DAILY_IMPORT_LIMIT, importsLeftToday, refreshAiUsage } from "../scanLimit";
+import { useUsesLeft } from "../useAiUsage";
 import { Dialog } from "./Dialog";
 import { Icon, type IconName } from "./Icon";
 
@@ -140,7 +141,8 @@ function TypeItInForm({
 function SourceStep({ kind, onImported, onBack }: { kind: SourceKind; onImported: (form: OwnRecipeForm) => void; onBack: () => void }) {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<{ kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string }>({ kind: "idle" });
-  const [left, setLeft] = useState(() => importsLeftToday());
+  const left = useUsesLeft(importsLeftToday);
+  useEffect(() => void refreshAiUsage(), []);
   const fileInput = useRef<HTMLInputElement>(null);
   const text = SOURCE_TEXT[kind];
   const loading = status.kind === "loading";
@@ -149,7 +151,6 @@ function SourceStep({ kind, onImported, onBack }: { kind: SourceKind; onImported
     setStatus({ kind: "loading" });
     try {
       const recipe = await importRecipe(source);
-      setLeft(importsLeftToday());
       onImported(importedToForm(recipe));
     } catch (error) {
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Something went wrong. Try again." });

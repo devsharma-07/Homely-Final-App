@@ -11,6 +11,7 @@ import {
 } from "../folderPicks";
 import type { ScoredRecipe } from "../recommend";
 import { folderPicksLeftToday, recordFolderPick } from "../scanLimit";
+import { useUsesLeft } from "../useAiUsage";
 import type { Settings } from "../types";
 import { Icon } from "./Icon";
 import { RecipeCard } from "./RecipeCard";
@@ -54,8 +55,9 @@ export function RecipesToAdd({ theme, inFolder, candidates, settings, onOpenReci
     latest.current = { theme, inFolder, offered, settings };
   });
 
+  const picksLeft = useUsesLeft(folderPicksLeftToday);
   const needsAi = offered.length > 0 && fromCache === null;
-  const outOfPicks = needsAi && folderPicksLeftToday() === 0;
+  const outOfPicks = needsAi && picksLeft === 0;
   useEffect(() => {
     if (!needsAi || outOfPicks) return;
     let cancelled = false;

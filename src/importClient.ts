@@ -1,4 +1,5 @@
 import type { ImportedRecipe } from "../api/import";
+import { postToAi } from "./aiClient";
 import { EMPTY_OWN_RECIPE, type OwnRecipeForm } from "./ownRecipe";
 import { shrinkPhoto } from "./scanClient";
 import { recordImport } from "./scanLimit";
@@ -22,7 +23,7 @@ export async function importRecipe(source: ImportSource): Promise<ImportedRecipe
 
   let response: Response;
   try {
-    response = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    response = await postToAi("/api/import", body);
   } catch {
     throw new Error("Couldn't reach Homely's server. Check your connection and try again.");
   }

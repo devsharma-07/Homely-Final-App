@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, generateJson, jsonResponse, readApiKey } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 
 // Vercel serverless function: POST /api/folder-picks
 // Body: FolderPicksRequest (below). Returns: { picks: FolderPick[] } or { error }
@@ -126,15 +127,18 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof picksRequest === "string") return jsonResponse({ error: picksRequest }, 400);
 
   try {
-    const raw = await generateJson({
-      apiKey,
-      contents: buildPrompt(picksRequest),
-      schema: PicksSchema,
-      timeoutMs: PER_MODEL_TIMEOUT_MS,
-      unreadableMessage: "Homely's AI sent back picks it couldn't read.",
-      label: "Folder picks",
+    const answer = await withDailyLimit(request, "folder-picks", async () => {
+      const raw = await generateJson({
+        apiKey,
+        contents: buildPrompt(picksRequest),
+        schema: PicksSchema,
+        timeoutMs: PER_MODEL_TIMEOUT_MS,
+        unreadableMessage: "Homely's AI sent back picks it couldn't read.",
+        label: "Folder picks",
+      });
+      return { picks: cleanPicks(raw, new Set(picksRequest.candidates.map((candidate) => candidate.id))) };
     });
-    return jsonResponse({ picks: cleanPicks(raw, new Set(picksRequest.candidates.map((candidate) => candidate.id))) });
+    return jsonResponse(answer);
   } catch (error) {
     return errorResponse(error, "Folder picks", "Something went wrong while picking recipes for this folder.");
   }

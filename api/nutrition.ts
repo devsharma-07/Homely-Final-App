@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { errorResponse, generateJson, jsonResponse, readApiKey } from "./_gemini.js";
+import { errorResponse, generateJson, jsonResponse, readApiKey, TaskError } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 
 // Vercel serverless function: POST /api/nutrition
 // Body: EstimateRequest (below). Returns: NutritionEstimate or { error }
@@ -101,17 +102,20 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof estimateRequest === "string") return jsonResponse({ error: estimateRequest }, 400);
 
   try {
-    const raw = await generateJson({
-      apiKey,
-      contents: buildPrompt(estimateRequest),
-      schema: EstimateSchema,
-      timeoutMs: PER_MODEL_TIMEOUT_MS,
-      unreadableMessage: "Homely's AI sent back an estimate it couldn't read.",
-      label: "Nutrition",
+    const answer = await withDailyLimit(request, "nutrition", async () => {
+      const raw = await generateJson({
+        apiKey,
+        contents: buildPrompt(estimateRequest),
+        schema: EstimateSchema,
+        timeoutMs: PER_MODEL_TIMEOUT_MS,
+        unreadableMessage: "Homely's AI sent back an estimate it couldn't read.",
+        label: "Nutrition",
+      });
+      const estimate = normalizeEstimate(raw);
+      if (!estimate) throw new TaskError("Couldn't estimate this recipe's calories.", 422);
+      return estimate;
     });
-    const estimate = normalizeEstimate(raw);
-    if (!estimate) return jsonResponse({ error: "Couldn't estimate this recipe's calories." }, 422);
-    return jsonResponse(estimate);
+    return jsonResponse(answer);
   } catch (error) {
     return errorResponse(error, "Nutrition", "Something went wrong while estimating calories.");
   }

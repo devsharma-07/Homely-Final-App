@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, generateJson, jsonResponse, readApiKey } from "./_gemini.js";
+import { withDailyLimit } from "./_usage.js";
 
 // Vercel serverless function: POST /api/meal-plan
 // Body: MealPlanRequest (below). Returns: { meals: AiPlannedMeal[] } or { error }
@@ -181,15 +182,18 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof planRequest === "string") return jsonResponse({ error: planRequest }, 400);
 
   try {
-    const raw = await generateJson({
-      apiKey,
-      contents: buildPrompt(planRequest),
-      schema: PlanSchema,
-      timeoutMs: PER_MODEL_TIMEOUT_MS,
-      unreadableMessage: "Homely's AI sent back a plan it couldn't read.",
-      label: "Meal plan",
+    const answer = await withDailyLimit(request, "meal-plan", async () => {
+      const raw = await generateJson({
+        apiKey,
+        contents: buildPrompt(planRequest),
+        schema: PlanSchema,
+        timeoutMs: PER_MODEL_TIMEOUT_MS,
+        unreadableMessage: "Homely's AI sent back a plan it couldn't read.",
+        label: "Meal plan",
+      });
+      return { meals: cleanPlan(raw, planRequest) };
     });
-    return jsonResponse({ meals: cleanPlan(raw, planRequest) });
+    return jsonResponse(answer);
   } catch (error) {
     return errorResponse(error, "Meal plan", "Something went wrong while planning your week.");
   }

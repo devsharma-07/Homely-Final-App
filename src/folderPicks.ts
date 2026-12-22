@@ -1,3 +1,4 @@
+import { postToAi } from "./aiClient";
 import type { Recipe } from "./data/catalog";
 import type { ScoredRecipe } from "./recommend";
 import { singular } from "./search";
@@ -133,23 +134,19 @@ export function saveFits(theme: FolderTheme, fits: ThemeFit[], offered: readonly
 export async function fetchThemeFits(theme: FolderTheme, inFolder: readonly Recipe[], candidates: readonly Recipe[], settings: Settings): Promise<ThemeFit[]> {
   let response: Response;
   try {
-    response = await fetch("/api/folder-picks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: theme.name,
-        description: theme.description ?? "",
-        inFolder: inFolder.slice(0, 40).map((recipe) => recipe.name.slice(0, 100)),
-        candidates: candidates.slice(0, MAX_CANDIDATES).map((recipe) => ({
-          id: recipe.id,
-          name: recipe.name.slice(0, 100),
-          cuisine: recipe.cuisine,
-          tags: recipe.tags.slice(0, 20),
-          ingredients: recipe.ingredients.slice(0, 30).map((ingredient) => ingredient.slice(0, 60)),
-        })),
-        goals: settings.goals.join(", "),
-        favoriteFoods: settings.favoriteFoods.slice(0, 30),
-      }),
+    response = await postToAi("/api/folder-picks", {
+      name: theme.name,
+      description: theme.description ?? "",
+      inFolder: inFolder.slice(0, 40).map((recipe) => recipe.name.slice(0, 100)),
+      candidates: candidates.slice(0, MAX_CANDIDATES).map((recipe) => ({
+        id: recipe.id,
+        name: recipe.name.slice(0, 100),
+        cuisine: recipe.cuisine,
+        tags: recipe.tags.slice(0, 20),
+        ingredients: recipe.ingredients.slice(0, 30).map((ingredient) => ingredient.slice(0, 60)),
+      })),
+      goals: settings.goals.join(", "),
+      favoriteFoods: settings.favoriteFoods.slice(0, 30),
     });
   } catch {
     throw new Error("Couldn't reach Homely's AI.");
