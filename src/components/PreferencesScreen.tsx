@@ -14,6 +14,8 @@ interface PreferencesScreenProps {
   learned: { cuisine: Cuisine; count: number }[];
   onSave: (settings: Settings) => void;
   account?: Account;
+  /** Asks for confirmation, then deletes the account. */
+  onDeleteAccount?: () => void;
 }
 
 /** Change the first name Homely greets you with. Not a nested form: it sits inside the preferences form. */
@@ -57,7 +59,7 @@ function AccountName({ account }: { account: Account }) {
   );
 }
 
-export function PreferencesScreen({ settings, learned, onSave, account }: PreferencesScreenProps) {
+export function PreferencesScreen({ settings, learned, onSave, account, onDeleteAccount }: PreferencesScreenProps) {
   const [draft, setDraft] = useState(settings);
   const [calories, setCalories] = useState(String(settings.calorieGoal));
   const [status, setStatus] = useState<"idle" | "saved" | "invalid">("idle");
@@ -172,6 +174,11 @@ export function PreferencesScreen({ settings, learned, onSave, account }: Prefer
           <button type="button" className="btn btn-ghost" onClick={account.onSignOut}>
             <Icon name="logout" size={15} /> Log out
           </button>
+          {onDeleteAccount && (
+            <button type="button" className="btn btn-ghost" onClick={onDeleteAccount}>
+              <Icon name="trash" size={15} /> Delete account
+            </button>
+          )}
         </div>
       )}
     </form>

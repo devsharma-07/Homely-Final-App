@@ -63,9 +63,29 @@ describe("fridge_items access rules", () => {
     await expect(as(null, "select * from public.fridge_items")).rejects.toThrow(/permission denied/);
     await expect(as(null, insertMilk(DEV))).rejects.toThrow(/permission denied/);
   });
+});
 
-  it("deletes a fridge along with its account", async () => {
-    await db.exec(`delete from auth.users where id = '${DEV}'`);
-    expect((await db.query("select * from public.fridge_items")).rows).toEqual([]);
+describe("deleting an account", () => {
+  const TABLES = ["fridge_items", "preferences", "ai_usage"];
+  const ownersIn = async (table: string) => (await db.query<{ user_id: string }>(`select user_id from public.${table}`)).rows.map((row) => row.user_id);
+
+  it("removes the caller and everything of theirs, and nobody else", async () => {
+    for (const table of TABLES) await db.exec(`delete from public.${table}`);
+    for (const person of [DEV, FRIEND]) {
+      await as(person, insertMilk(person));
+      await as(person, `insert into public.preferences values ('${person}', 'Vegan', '{Eat Healthier}', 2000, '{}', '{}', '{}')`);
+      await as(person, "select public.start_ai_use('scan', (now() at time zone 'utc')::date)");
+    }
+    await expect(as(null, "select public.delete_my_account()")).rejects.toThrow(/permission denied/);
+    await expect(as(DEV, "delete from auth.users")).rejects.toThrow(/permission denied/);
+
+    await as(DEV, "select public.delete_my_account()");
+    for (const table of TABLES) expect(await ownersIn(table)).toEqual([FRIEND]);
+    expect((await db.query("select id from auth.users")).rows).toEqual([{ id: FRIEND }]);
+  });
+
+  it("covers every table, so a new one can't be forgotten", async () => {
+    const { rows } = await db.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public'");
+    expect(rows.map((row) => row.table_name).sort()).toEqual([...TABLES].sort());
   });
 });

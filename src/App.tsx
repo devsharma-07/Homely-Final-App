@@ -588,6 +588,22 @@ export default function App({ storageKey, account }: AppProps = {}) {
     });
   }
 
+  function confirmDeleteAccount() {
+    setConfirmRequest({
+      title: "Delete your account?",
+      names: ["Your sign-in", "Your fridge and preferences, on every device", "Recipes, meals, and grocery list on this device"],
+      note: "This deletes them for good. It can't be undone.",
+      confirmLabel: "Delete my account",
+      onConfirm: () => {
+        setConfirmRequest(null);
+        showMessage("Deleting your account…");
+        void account?.onDelete?.().then((deleted) => {
+          if (!deleted) showMessage("Couldn't delete your account. Check your connection and try again.");
+        });
+      },
+    });
+  }
+
   function handleClearFridge(ids: string[], label: string) {
     const remove = new Set(ids);
     confirmThenClear(
@@ -839,6 +855,7 @@ export default function App({ storageKey, account }: AppProps = {}) {
                   <PreferencesScreen
                     settings={settings}
                     account={account}
+                    onDeleteAccount={account?.onDelete && confirmDeleteAccount}
                     learned={learned}
                     onSave={(next) => {
                       replaceState(actions.saveSettings(state, next));

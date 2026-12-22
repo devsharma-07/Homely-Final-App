@@ -221,6 +221,69 @@ describe("online accounts", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("don't match"));
   }, 15_000);
 
+  it("resets a forgotten password from the emailed link, keeping the fridge", async () => {
+    server.addUser("dev@example.com", "old-password", "Dev");
+    savedFridge("dev@example.com", ["Rice"]);
+    const user = await signIn("dev@example.com", "old-password");
+    await waitFor(() => expect(server.fridgeOf("dev@example.com")).toEqual(["Rice"]), { timeout: 5000 });
+
+    // On a new device, with the password forgotten.
+    anotherDevice();
+    render(<Root />);
+    await user.click(await screen.findByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Forgot password?" }));
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Enter an email address");
+    await user.type(screen.getByLabelText("Email"), "Dev@example.com");
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+    // Doesn't reveal whether the account exists.
+    expect((await screen.findByRole("status")).textContent).toContain("If there's an account for");
+    expect(server.resetsSentTo).toEqual(["dev@example.com"]);
+
+    // Opening the link.
+    anotherDevice();
+    window.history.replaceState(null, "", `/${server.resetLinkHash("dev@example.com")}`);
+    render(<Root />);
+    expect(await screen.findByRole("heading", { name: "Choose a new password" })).toBeTruthy();
+    await user.type(screen.getByLabelText("New password"), "short");
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("at least 8");
+    await user.type(screen.getByLabelText("New password"), "-but-longer");
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    await openFridge(user);
+    expect(await screen.findByRole("button", { name: /^Rice/ })).toBeTruthy();
+    expect(server.users[0].password).toBe("short-but-longer");
+    expect(window.location.hash).toBe("");
+  }, 30_000);
+
+  it("deletes an account from the server and this device, after asking", async () => {
+    server.addUser("dev@example.com", "fridge-pass", "Dev");
+    server.addUser("friend@example.com", "other-pass", "Friend");
+    savedFridge("dev@example.com", ["Rice"]);
+    const user = await signIn("dev@example.com", "fridge-pass");
+    await waitFor(() => expect(server.fridgeOf("dev@example.com")).toEqual(["Rice"]), { timeout: 5000 });
+    await user.click((await screen.findAllByRole("button", { name: /Preferences/ }))[0]);
+    await user.click(await screen.findByRole("button", { name: "Delete account" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete your account?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(server.users).toHaveLength(2);
+
+    // Offline, nothing is deleted anywhere.
+    server.offline = true;
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    await user.click(await screen.findByRole("button", { name: "Delete my account" }));
+    expect(await screen.findByText(/Couldn't delete your account/, {}, { timeout: 12_000 })).toBeTruthy();
+    expect(localStorage.getItem(accountDataKey("dev@example.com"))).toContain("Rice");
+
+    server.offline = false;
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    await user.click(await screen.findByRole("button", { name: "Delete my account" }));
+    expect(await screen.findByRole("heading", { name: "Create your account" })).toBeTruthy();
+    expect(server.users.map((left) => left.email)).toEqual(["friend@example.com"]);
+    expect(server.rows).toEqual([]);
+    await waitFor(() => expect(JSON.stringify(localStorage)).not.toMatch(/dev@example\.com|Rice/));
+  }, 30_000);
+
   it("logs out even when offline", async () => {
     server.addUser("dev@example.com", "fridge-pass", "Dev");
     savedFridge("dev@example.com", ["Rice"]);

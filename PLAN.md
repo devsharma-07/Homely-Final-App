@@ -126,8 +126,9 @@ Figtree fonts), expiry logic, and recipe matching.
     in as a second user and don't see it.
   - Setup (done by Dev for local testing): create the Supabase project, run `supabase/migrations/20261222000000_fridge_items.sql`,
     set the site address for confirmation emails, and put the two `VITE_SUPABASE_` values in `.env`.
-  - Not included yet: "Forgot password?" and deleting an account. Both should be done before this goes live, along
-    with an email service for confirmation emails and turning "Confirm email" back on in Supabase (off for testing).
+  - Before this goes live: "Forgot password?" and deleting an account (below), an email service for
+    confirmation and reset emails, turning "Confirm email" back on in Supabase (off for testing), the live address in
+    Supabase's URL settings (the Site URL is `http://localhost:5173` for testing), and the two `VITE_SUPABASE_` values in Vercel.
   - Stage 3: sync preferences (below), then the meal log, grocery list, meal plan, and saved recipes.
 
 - **Database, stage 2: daily AI limits per account** (built 2026-12-22 on the `supabase-sync` branch, after Dev
@@ -143,6 +144,12 @@ Figtree fonts), expiry logic, and recipe matching.
   - Finish line: set diet, allergies, and goals on the laptop, and a new device already knows them and skips the
     welcome questions; change the diet on the phone, and the laptop shows it on coming back; a second account sees
     none of it.
+
+- **Going live, part 1: forgot password and delete account** (built 2026-12-22 on the `supabase-sync` branch;
+  Dev ran `supabase/migrations/20261222000003_delete_account.sql`, set the site address in Supabase, and tried
+  both: "Both worked"):
+  - Finish line: "Forgot password?" emails a link, a new password can be chosen, and the fridge is still there;
+    "Delete account" in Preferences signs out, the email can't sign in any more, and its rows are gone.
 
 0. **Meal plan, next round (Dev, 2026-12-06):** after Dev tries it, more ways
    to tie the plan into the rest of Homely (for example, a "For your plan"
@@ -576,6 +583,13 @@ most before the planned animations and swipe gestures (item 24 in **Next**).
   against published test values), and the form now always shows an error.
 
 ## Decisions
+
+- 2026-12-22: Password resets and deleting accounts. Claude's choices:
+  - Asking for a reset link gives the same answer whether or not the account exists.
+  - Saving a new password signs out the person's other devices, in case someone else knew the old one.
+  - Accounts are deleted by a database function that takes no input and only deletes its caller, so no secret key
+    is needed. Deleting also clears what that browser saved for the account.
+  - A test lists every table, so a new one can't be left out of account deletion.
 
 - 2026-12-22: Preferences sync setting by setting, and the last change to one setting wins (agreed with Dev). For
   devices set up before this, the first to sync wins, except that allergies from both are kept (Claude's choice:

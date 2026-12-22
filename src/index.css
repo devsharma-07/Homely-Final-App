@@ -4776,6 +4776,7 @@ div:has(> .recipe-hero) + .dialog-body {
 
 .account-block .btn {
   margin-top: 8px;
+  margin-right: 8px;
 }
 
 .account-name {

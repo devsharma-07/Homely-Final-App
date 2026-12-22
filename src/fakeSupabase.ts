@@ -35,6 +35,8 @@ export class FakeSupabase {
   aiLimit = 10;
   /** Saved preferences, by user ID. */
   preferences: Record<string, Record<string, unknown>> = {};
+  /** Addresses asked to be sent a password reset link. */
+  resetsSentTo: string[] = [];
   readonly url: string;
 
   constructor(url: string) {
@@ -50,6 +52,12 @@ export class FakeSupabase {
   fridgeOf(email: string): string[] {
     const user = this.users.find((candidate) => candidate.email === email);
     return this.rows.filter((row) => row.user_id === user?.id).map((row) => row.name).sort();
+  }
+
+  /** What a password reset email's link adds to Homely's address. */
+  resetLinkHash(email: string): string {
+    const session = this.session(this.users.find((user) => user.email === email)!);
+    return `#access_token=${session.access_token}&refresh_token=${session.refresh_token}&expires_in=3600&expires_at=${session.expires_at}&token_type=bearer&type=recovery`;
   }
 
   handles(url: string): boolean {
@@ -99,11 +107,18 @@ export class FakeSupabase {
       if (!user.confirmed) return json({ code: "email_not_confirmed", message: "Email not confirmed" }, 400);
       return json(this.session(user));
     }
+    if (path === "recover") {
+      this.resetsSentTo.push(body.email);
+      return json({});
+    }
     if (path === "logout") return json(null, 204);
     if (path === "user") {
       const user = this.caller(init);
       if (!user) return json({ code: "no_authorization", message: "No session" }, 401);
-      if (method === "PUT") user.firstName = body.data?.first_name ?? user.firstName;
+      if (method === "PUT") {
+        user.firstName = body.data?.first_name ?? user.firstName;
+        user.password = body.password ?? user.password;
+      }
       return json(this.publicUser(user));
     }
     return json({ message: `Not faked: ${path}` }, 404);
@@ -124,6 +139,12 @@ export class FakeSupabase {
   private rest(url: URL, method: string, body: unknown, init: RequestInit): Response {
     const user = this.caller(init);
     if (!user) return json({ code: "42501", message: "permission denied for table fridge_items" }, 401);
+    if (url.pathname.endsWith("/rpc/delete_my_account")) {
+      this.users = this.users.filter((other) => other !== user);
+      this.rows = this.rows.filter((row) => row.user_id !== user.id);
+      delete this.preferences[user.id];
+      return json(null, 204);
+    }
     if (url.pathname.includes("/rpc/")) return this.countAiUse(url, user, body as { p_feature: string; p_day: string });
     if (url.pathname.endsWith("/ai_usage")) {
       const day = url.searchParams.get("day")?.replace("eq.", "");

@@ -122,6 +122,17 @@ export async function signIn(email: string, password: string, storage: Storage =
   return { ok: true, email: address };
 }
 
+/** Removes everything this browser keeps about an account. */
+export function forgetAccount(email: string, storage: Storage = localStorage): void {
+  const address = normalizeEmail(email);
+  const accounts = readAccounts(storage);
+  delete accounts[address];
+  storage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  storage.removeItem(accountDataKey(address));
+  if (rememberedEmail(storage) === address) storage.removeItem(LAST_EMAIL_KEY);
+  signOut(storage);
+}
+
 /** The account's first name, or "" if it has none. */
 export function accountName(email: string, storage: Storage = localStorage): string {
   const name = readAccounts(storage)[normalizeEmail(email)]?.name;

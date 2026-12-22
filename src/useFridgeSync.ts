@@ -50,6 +50,12 @@ function readSettingsBase(userId: string): Settings | null {
   }
 }
 
+/** Removes what this browser remembers of the server's copy, once an account is deleted. */
+export function forgetSyncBases(userId: string): void {
+  localStorage.removeItem(BASE_KEY_PREFIX + userId);
+  localStorage.removeItem(SETTINGS_BASE_KEY_PREFIX + userId);
+}
+
 function saveBase(key: string, base: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(base));
