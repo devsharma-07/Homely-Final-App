@@ -33,6 +33,8 @@ export class FakeSupabase {
   /** AI uses per account and feature: tries are counted before the AI is asked, used after it answers. */
   aiUsage: { user_id: string; day: string; feature: string; tries: number; used: number }[] = [];
   aiLimit = 10;
+  /** Saved preferences, by user ID. */
+  preferences: Record<string, Record<string, unknown>> = {};
   readonly url: string;
 
   constructor(url: string) {
@@ -126,6 +128,14 @@ export class FakeSupabase {
     if (url.pathname.endsWith("/ai_usage")) {
       const day = url.searchParams.get("day")?.replace("eq.", "");
       return json(this.aiUsage.filter((row) => row.user_id === user.id && row.day === day).map(({ feature, used }) => ({ feature, used })));
+    }
+    if (url.pathname.endsWith("/preferences")) {
+      const saved = this.preferences[user.id];
+      if (method === "GET") return json(saved ? [saved] : []);
+      const { user_id: _owner, ...values } = body as Record<string, unknown>;
+      if (method === "POST" && !saved) this.preferences[user.id] = values;
+      if (method === "PATCH" && saved) Object.assign(saved, values);
+      return json(null, method === "POST" ? 201 : 204);
     }
     const mine = this.rows.filter((row) => row.user_id === user.id);
     if (method === "GET") {

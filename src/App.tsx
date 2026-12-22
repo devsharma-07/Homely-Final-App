@@ -51,7 +51,6 @@ import {
   missingIngredientEntries,
   shouldSuggestShopping,
 } from "./grocery";
-import { applyRemoteChanges } from "./fridgeSync";
 import { hasSavedState, useHomely, type HomelyState } from "./homelyStore";
 import { useFridgeSync } from "./useFridgeSync";
 import { LoadingPage } from "./components/LoadingPage";
@@ -171,11 +170,8 @@ export default function App({ storageKey, account }: AppProps = {}) {
     state,
     getState,
     replaceState,
-    // Undo restores an earlier fridge, so it has to learn about these changes too or it would reverse them.
-    onRemoteChanges: (changes) =>
-      setToast((current) =>
-        current?.undoTo ? { ...current, undoTo: { ...current.undoTo, items: applyRemoteChanges(current.undoTo.items, changes) } } : current,
-      ),
+    // Undo restores an earlier state, so it has to learn about these changes too or it would reverse them.
+    onRemoteChanges: (apply) => setToast((current) => (current?.undoTo ? { ...current, undoTo: apply(current.undoTo) } : current)),
   });
 
   /** The current time, for everything that depends on today. Ticks every minute, and every second while a timer runs. */
@@ -683,7 +679,7 @@ export default function App({ storageKey, account }: AppProps = {}) {
 
         {syncStatus === "waiting" && (
           <p className="warning-banner" role="alert">
-            Your latest fridge changes are only on this device for now. Homely will keep trying to save them to your account.
+            Your latest changes are only on this device for now. Homely will keep trying to save them to your account.
           </p>
         )}
 

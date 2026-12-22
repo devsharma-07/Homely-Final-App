@@ -92,13 +92,11 @@ describe("online accounts", () => {
     await laptop.click(within(addForm).getByRole("button", { name: /Add/ }));
     await waitFor(() => expect(server.fridgeOf("dev@example.com")).toEqual(["Milk"]), { timeout: 3000 });
 
-    // 2. The same account on the phone. The survey returns (preferences aren't synced yet) but won't add sample food.
+    // 2. The same account on the phone, which already knows the preferences, so it doesn't ask again.
     anotherDevice();
     const phone = await signIn("dev@example.com", "fridge-pass");
-    const phoneSurvey = await screen.findByRole("dialog", { name: "Welcome to Homely" });
-    expect(within(phoneSurvey).queryByRole("checkbox", { name: /sample fridge/ })).toBeNull();
-    await phone.click(within(phoneSurvey).getByRole("button", { name: "Skip for now" }));
     await openFridge(phone);
+    expect(screen.queryByRole("dialog", { name: "Welcome to Homely" })).toBeNull();
     expect(await screen.findByRole("button", { name: /^Milk/ })).toBeTruthy();
 
     // 3. Someone else doesn't see it.
@@ -111,6 +109,51 @@ describe("online accounts", () => {
     expect(screen.queryByText("Milk")).toBeNull();
     expect(server.fridgeOf("dev@example.com")).toEqual(["Milk"]);
   }, 30_000);
+
+  it("shares preferences between devices, setting by setting, and never with someone else", async () => {
+    const { id } = server.addUser("dev@example.com", "fridge-pass", "Dev");
+    const laptop = await signIn("dev@example.com", "fridge-pass");
+    const survey = await screen.findByRole("dialog", { name: "Welcome to Homely" });
+    await laptop.click(within(survey).getByRole("radio", { name: /^Vegan/ }));
+    await laptop.click(within(survey).getByRole("button", { name: "Start tracking" }));
+    await waitFor(() => expect(server.preferences[id]).toMatchObject({ diet: "Vegan", calorie_goal: 2200 }), { timeout: 3000 });
+
+    // A new device already knows them.
+    anotherDevice();
+    const phone = await signIn("dev@example.com", "fridge-pass");
+    await phone.click((await screen.findAllByRole("button", { name: /Preferences/ }))[0]);
+    const calories = (await screen.findByLabelText("Daily calorie goal")) as HTMLInputElement;
+    expect(screen.queryByRole("dialog", { name: "Welcome to Homely" })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^Vegan/ }).getAttribute("aria-checked")).toBe("true");
+
+    // While a new calorie goal is half typed here, the other device changes the diet. Saving keeps both.
+    await phone.clear(calories);
+    await phone.type(calories, "1900");
+    server.preferences[id].diet = "Keto";
+    act(() => void fireEvent(window, new Event("focus")));
+    await waitFor(() => expect(screen.getByRole("radio", { name: /^Keto/ }).getAttribute("aria-checked")).toBe("true"));
+    expect(calories.value).toBe("1900");
+    await phone.click(screen.getByRole("button", { name: "Save preferences" }));
+    await waitFor(() => expect(server.preferences[id]).toMatchObject({ diet: "Keto", calorie_goal: 1900 }), { timeout: 3000 });
+
+    server.addUser("friend@example.com", "other-pass", "Friend");
+    anotherDevice();
+    await signIn("friend@example.com", "other-pass");
+    expect(await screen.findByRole("dialog", { name: "Welcome to Homely" })).toBeTruthy();
+  }, 30_000);
+
+  it("still syncs the fridge before the preferences table has been created", async () => {
+    server.addUser("dev@example.com", "fridge-pass", "Dev");
+    savedFridge("dev@example.com", ["Rice"]);
+    const realFetch = server.fetch.bind(server);
+    server.fetch = async (input, init) =>
+      String(input).includes("/preferences")
+        ? new Response(JSON.stringify({ code: "PGRST205", message: "Could not find the table" }), { status: 404, headers: { "Content-Type": "application/json" } })
+        : realFetch(input, init);
+    await signIn("dev@example.com", "fridge-pass");
+    await waitFor(() => expect(server.fridgeOf("dev@example.com")).toEqual(["Rice"]), { timeout: 5000 });
+    expect(screen.queryByText(/only on this device for now/)).toBeNull();
+  }, 15_000);
 
   it("brings along the fridge from before accounts were online", async () => {
     keepSignedIn("dev@example.com");

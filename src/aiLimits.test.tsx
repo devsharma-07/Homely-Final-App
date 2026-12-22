@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as scanFunction } from "../api/scan";
@@ -42,7 +42,9 @@ beforeEach(() => {
   gemini.mockReset().mockResolvedValue({ text: JSON.stringify(FOUND) });
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   connect(new FakeSupabase(""));
-  server.addUser("dev@example.com", "fridge-pass", "Dev");
+  const { id } = server.addUser("dev@example.com", "fridge-pass", "Dev");
+  // Already answered the welcome questions.
+  server.preferences[id] = { diet: "Omnivore", goals: ["Eat Healthier"], calorie_goal: 2200, allergies: [], cuisines: [], favorite_foods: [] };
   // jsdom can't decode or draw images, so stand in for the browser's photo tools.
   vi.stubGlobal("createImageBitmap", async () => ({ width: 2000, height: 1500, close: () => undefined }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
@@ -70,8 +72,7 @@ async function openOnNewDevice() {
   await user.type(screen.getByLabelText("Email"), "dev@example.com");
   await user.type(screen.getByLabelText("Password"), "fridge-pass");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  await user.click(within(await screen.findByRole("dialog", { name: "Welcome to Homely" })).getByRole("button", { name: "Skip for now" }));
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Welcome to Homely" })).toBeNull());
+  await screen.findAllByRole("button", { name: "Scan groceries" });
   return user;
 }
 

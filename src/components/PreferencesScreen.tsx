@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { Cuisine } from "../data/catalog";
 import { isValidCalorieGoal } from "../homelyStore";
+import { differences } from "../settingsSync";
 import type { Settings } from "../types";
 import { MAX_NAME_LENGTH } from "../auth";
 import type { RenameOutcome } from "../cloudAuth";
@@ -60,6 +61,16 @@ export function PreferencesScreen({ settings, learned, onSave, account }: Prefer
   const [draft, setDraft] = useState(settings);
   const [calories, setCalories] = useState(String(settings.calorieGoal));
   const [status, setStatus] = useState<"idle" | "saved" | "invalid">("idle");
+  const [shown, setShown] = useState(settings);
+
+  // Preferences changed underneath, from another device. Show them, except where this form has unsaved changes,
+  // so saving it doesn't quietly undo the other device's change.
+  if (shown !== settings) {
+    const edited = differences(draft, shown);
+    setShown(settings);
+    setDraft({ ...settings, ...Object.fromEntries(edited.map((name) => [name, draft[name]])) });
+    if (calories === String(shown.calorieGoal)) setCalories(String(settings.calorieGoal));
+  }
 
   function change(next: Settings) {
     setDraft(next);

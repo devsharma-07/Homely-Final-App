@@ -148,7 +148,7 @@ function readGoals(saved: Record<string, unknown>): Goal[] {
 }
 
 /** Keeps each saved setting only if it is still a valid choice. */
-function readSettings(value: unknown): Settings {
+export function readSettings(value: unknown): Settings {
   const saved = asRecord(value);
   return {
     diet: DIETS.includes(saved.diet as Diet) ? (saved.diet as Diet) : DEFAULT_SETTINGS.diet,
