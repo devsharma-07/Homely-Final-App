@@ -20,13 +20,18 @@ Homely brings the feeling of home: it knows what's in the fridge, has dinner pla
 
 Open **<https://welcome-to-homely.vercel.app>** on your phone or laptop.
 
-Create an account (your fridge syncs between your devices; everything else stays in your browser), answer the short welcome questions, and
-start with the sample fridge or scan a receipt. Then you can:
+Create an account, open the link in the confirmation email (check spam too), and answer the short welcome
+questions. Start with the sample fridge, or scan your own. Then you can:
 
+- Sign in on another device and find the same fridge and preferences there
 - Scan a receipt, or up to 8 photos of your fridge and pantry, and check the items before adding them
 - Open a recipe and cook it step by step, with timers
 - Log what you ate and see calories and protein against your goal, by day and on a calendar
 - Search recipes scraped across the internet, or have AI create recipes from what's in your fridge
+
+Scanning and the other AI features have daily limits, such as 10 scans a day, shared across your devices. Recipes,
+meals, and your grocery list stay in the browser you used for now. You can reset a forgotten password from the
+sign-in screen, or delete your account and its data in Preferences.
 
 ## How it was made
 
