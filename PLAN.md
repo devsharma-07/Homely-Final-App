@@ -126,9 +126,12 @@ Figtree fonts), expiry logic, and recipe matching.
     in as a second user and don't see it.
   - Setup (done by Dev for local testing): create the Supabase project, run `supabase/migrations/20261222000000_fridge_items.sql`,
     set the site address for confirmation emails, and put the two `VITE_SUPABASE_` values in `.env`.
-  - Before this goes live: "Forgot password?" and deleting an account (below), an email service for
-    confirmation and reset emails, turning "Confirm email" back on in Supabase (off for testing), the live address in
-    Supabase's URL settings (the Site URL is `http://localhost:5173` for testing), and the two `VITE_SUPABASE_` values in Vercel.
+  - Went live 2026-12-22, after Dev tried sign-in, the fridge, and a scan on a Vercel preview, and confirmed that
+    emails arrive. Supabase sends them through a Gmail account made for Homely; "Confirm email" is on; the Site URL is
+    the live address; the two `VITE_SUPABASE_` values are in Vercel for Production and Preview.
+  - People with accounts from before this register again with the same email on the same device, which uploads their
+    fridge and preferences.
+  - To do: add `http://localhost:5173` to Supabase's Redirect URLs, so email links asked for locally open locally.
   - Stage 3: sync preferences (below), then the meal log, grocery list, meal plan, and saved recipes.
 
 - **Database, stage 2: daily AI limits per account** (built 2026-12-22 on the `supabase-sync` branch, after Dev
@@ -601,7 +604,7 @@ most before the planned animations and swipe gestures (item 24 in **Next**).
     see uses, so a failed scan is free, but tries stop at three times the limit so failures can't be endless.
   - The server passes on the person's own sign-in instead of holding a secret Supabase key.
   - Limits reset at the person's own midnight. If the count can't be checked, the AI doesn't run.
-  - Without the Supabase settings (the live site today) the count stays in the browser and the endpoints are open.
+  - Without the Supabase settings the count stays in the browser and the endpoints are open.
 
 - 2026-12-22: Dev chose to add a database (Supabase: Postgres and sign-in together), partly to prepare for
   technical interviews. Claude's choices:
